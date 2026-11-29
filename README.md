@@ -6,6 +6,16 @@ Plataforma privada para la familia: módulos de familia, trabajo, estudio, recre
 
 Tema oscuro inspirado en una estética afrofuturista: negro profundo (`onyx`), brillo púrpura (`kimoyo`), plata metálica (`vibranium`) y patrones geométricos. Todo el arte (emblema, íconos, patrones) es original, sin logotipos ni recursos de terceros.
 
+Hay dos temas que se cambian desde el selector de la barra superior (o en el login), y la elección se recuerda en el navegador:
+
+- **Wakanda** (por defecto): negro, púrpura y plata con patrones geométricos afrofuturistas.
+- **Iron Man**: rojo intenso, dorado y luz cian de reactor, con rejilla hexagonal tipo HUD.
+
+Cómo funcionan los temas:
+
+- Cada tema define variables CSS en `src/index.css` (`:root` / `[data-theme='ironman']`); Tailwind lee los colores de esas variables, así que las clases (`bg-kimoyo-600`, `text-vibranium-200`…) cambian solas con el tema.
+- La lista de temas y el contexto de React están en `src/app/shared/theme/index.js`. Para agregar un tema: define sus variables en `src/index.css` y añádelo a `themes`.
+- El emblema (`src/app/shared/components/emblem`) dibuja una versión distinta por tema.
 - Colores, fuentes y animaciones: `tailwind.config.js`
 - Clases reutilizables (`panel`, `panel-glow`, `btn-primary`, `btn-ghost`, `input-dark`, `tribal-strip`): `src/index.css`
 - Catálogo de módulos (menú lateral + panel de inicio): `src/app/shared/modules.js`. Para agregar un módulo, añade una entrada; con `status: 'activo'` y `path` apunta a sus páginas, con `status: 'pronto'` muestra la página "En construcción".

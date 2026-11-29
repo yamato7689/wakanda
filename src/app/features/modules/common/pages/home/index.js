@@ -96,7 +96,7 @@ const Home = () => (
         </div>
         <Emblem
           animated
-          className="h-36 w-36 shrink-0 drop-shadow-[0_0_30px_rgba(168,85,247,0.55)] sm:h-56 sm:w-56"
+          className="h-36 w-36 shrink-0 drop-shadow-[0_0_30px_rgba(var(--glow),0.55)] sm:h-56 sm:w-56"
         />
       </div>
       <div className="tribal-strip absolute inset-x-0 bottom-0" />

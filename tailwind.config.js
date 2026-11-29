@@ -1,45 +1,33 @@
+// Color con soporte de opacidad (bg-kimoyo-500/20) a partir de una variable
+// CSS con canales "r, g, b"
+const withVar = (name) => ({ opacityValue }) =>
+  opacityValue === undefined
+    ? `rgb(var(--${name}))`
+    : `rgba(var(--${name}), ${opacityValue})`
+
+const shades = (color, steps) =>
+  Object.fromEntries(steps.map((n) => [n, withVar(`${color}-${n}`)]))
+
 module.exports = {
   content: ['./src/**/*.{js,jsx,ts,tsx}'],
   theme: {
     extend: {
+      // Los colores salen de variables CSS (ver src/index.css), así cada
+      // tema solo redefine las variables. Los nombres son los del tema
+      // Wakanda, pero en otros temas cambian de valor.
       colors: {
-        // Negro profundo de la noche
-        onyx: {
-          950: '#050407',
-          900: '#0a0910',
-          800: '#121019',
-          700: '#1b1825',
-          600: '#272236',
-        },
-        // Brillo púrpura (energía)
-        kimoyo: {
-          300: '#d8b4fe',
-          400: '#c084fc',
-          500: '#a855f7',
-          600: '#9333ea',
-          700: '#7e22ce',
-        },
-        // Plata metálica
-        vibranium: {
-          100: '#f1f2f6',
-          200: '#d9dce5',
-          300: '#b8bdcc',
-          400: '#8d93a6',
-          500: '#646a7d',
-        },
-        // Acento dorado/ámbar de los patrones
-        ember: {
-          400: '#f5b851',
-          500: '#e09a2d',
-        },
+        onyx: shades('onyx', [950, 900, 800, 700, 600]),
+        kimoyo: shades('kimoyo', [300, 400, 500, 600, 700]),
+        vibranium: shades('vibranium', [100, 200, 300, 400, 500]),
+        ember: shades('ember', [400, 500]),
       },
       fontFamily: {
-        display: ['Orbitron', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-        sans: ['Rajdhani', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        glow: '0 0 24px -4px rgba(168, 85, 247, 0.55)',
-        'glow-lg': '0 0 48px -6px rgba(168, 85, 247, 0.65)',
+        glow: '0 0 24px -4px rgba(var(--glow), 0.55)',
+        'glow-lg': '0 0 48px -6px rgba(var(--glow), 0.65)',
       },
       keyframes: {
         'spin-slow': { to: { transform: 'rotate(360deg)' } },

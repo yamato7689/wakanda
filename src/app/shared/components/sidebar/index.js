@@ -18,7 +18,7 @@ const Sidebar = ({ open, onClose }) => (
       }`}
     >
       <div className="flex items-center gap-3 px-6 pb-6 pt-7">
-        <Emblem className="h-11 w-11 drop-shadow-[0_0_10px_rgba(168,85,247,0.6)]" />
+        <Emblem className="h-11 w-11 drop-shadow-[0_0_10px_rgba(var(--glow),0.6)]" />
         <div>
           <p className="font-display text-lg font-bold tracking-[0.3em] text-metal">
             WAKANDA
@@ -50,7 +50,7 @@ const Sidebar = ({ open, onClose }) => (
             className={({ isActive }) =>
               `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-semibold tracking-wide transition ${
                 isActive
-                  ? 'bg-kimoyo-600/20 text-white shadow-[inset_0_0_0_1px_rgba(168,85,247,0.45)]'
+                  ? 'bg-kimoyo-600/20 text-white shadow-[inset_0_0_0_1px_rgba(var(--glow),0.45)]'
                   : 'text-vibranium-300 hover:bg-onyx-700/60 hover:text-white'
               }`
             }

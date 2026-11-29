@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Icon from '../icon'
+import ThemeSwitcher from '../theme-switcher'
 
 const fecha = new Date().toLocaleDateString('es', {
   weekday: 'long',
@@ -30,8 +31,9 @@ const Navbar = ({ onMenu }) => (
       />
     </div>
 
-    <div className="ml-auto flex items-center gap-4">
-      <span className="hidden text-sm text-vibranium-400 md:inline">
+    <div className="ml-auto flex items-center gap-3 sm:gap-4">
+      <ThemeSwitcher />
+      <span className="hidden text-sm text-vibranium-400 xl:inline">
         {today}
       </span>
       <button

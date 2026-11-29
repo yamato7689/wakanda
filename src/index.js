@@ -6,6 +6,7 @@ import { Provider } from 'react-redux'
 import * as serviceWorker from './serviceWorker'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
+import { ThemeProvider } from './app/shared/theme'
 import Layout from './app/shared/components/layout'
 import Home from './app/features/modules/common/pages/home'
 import ModulePlaceholder from './app/features/modules/common/pages/module'
@@ -19,17 +20,19 @@ const root = createRoot(container)
 root.render(
   <React.StrictMode>
     <Provider store={store}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          <Route element={<Layout />}>
-            <Route path="/" element={<Home />} />
-            <Route path="/music/memorization" element={<MemorizationNotes />} />
-            <Route path="/modulo/:id" element={<ModulePlaceholder />} />
-            <Route path="*" element={<NotFound />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <ThemeProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route element={<Layout />}>
+              <Route path="/" element={<Home />} />
+              <Route path="/music/memorization" element={<MemorizationNotes />} />
+              <Route path="/modulo/:id" element={<ModulePlaceholder />} />
+              <Route path="*" element={<NotFound />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ThemeProvider>
     </Provider>
   </React.StrictMode>
 )

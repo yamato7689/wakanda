@@ -1,13 +1,15 @@
 import { Link } from 'react-router-dom'
 import Emblem from '../../../../../shared/components/emblem'
+import ThemeSwitcher from '../../../../../shared/components/theme-switcher'
 
 // Prototipo visual del acceso; la autenticación real se conectará después
 const Login = () => (
   <div className="relative flex min-h-full items-center justify-center overflow-hidden px-4 py-12">
+    <ThemeSwitcher className="absolute right-4 top-4" />
     <div className="pointer-events-none absolute left-1/2 top-1/3 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-kimoyo-600/25 blur-3xl animate-pulse-glow" />
     <div className="panel relative w-full max-w-md overflow-hidden p-8 sm:p-10">
       <div className="flex flex-col items-center text-center">
-        <Emblem animated className="h-24 w-24 drop-shadow-[0_0_24px_rgba(168,85,247,0.6)]" />
+        <Emblem animated className="h-24 w-24 drop-shadow-[0_0_24px_rgba(var(--glow),0.6)]" />
         <h1 className="mt-5 font-display text-2xl font-black tracking-[0.35em] text-metal">
           WAKANDA
         </h1>

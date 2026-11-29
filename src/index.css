@@ -2,6 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ───────────── Temas ─────────────
+   Cada tema define los mismos canales "r, g, b". Los nombres de las
+   variables son los del tema Wakanda (onyx = fondo, kimoyo = acento con
+   brillo, vibranium = metal/texto, ember = acento secundario). */
+:root,
+[data-theme='wakanda'] {
+  --onyx-950: 5, 4, 7;
+  --onyx-900: 10, 9, 16;
+  --onyx-800: 18, 16, 25;
+  --onyx-700: 27, 24, 37;
+  --onyx-600: 39, 34, 54;
+  --kimoyo-300: 216, 180, 254;
+  --kimoyo-400: 192, 132, 252;
+  --kimoyo-500: 168, 85, 247;
+  --kimoyo-600: 147, 51, 234;
+  --kimoyo-700: 126, 34, 206;
+  --vibranium-100: 241, 242, 246;
+  --vibranium-200: 217, 220, 229;
+  --vibranium-300: 184, 189, 204;
+  --vibranium-400: 141, 147, 166;
+  --vibranium-500: 100, 106, 125;
+  --ember-400: 245, 184, 81;
+  --ember-500: 224, 154, 45;
+  --glow: 168, 85, 247;
+  --font-display: 'Orbitron';
+  --font-body: 'Rajdhani';
+  --heading-tracking: 0.2em;
+  /* Patrón geométrico afrofuturista original (triángulos y rombos) */
+  --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23a855f7' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M0 32 L16 16 L32 32 L48 16 L64 32'/%3E%3Cpath d='M0 64 L16 48 L32 64 L48 48 L64 64'/%3E%3Cpath d='M32 0 L40 8 L32 16 L24 8 Z'/%3E%3Ccircle cx='16' cy='40' r='1.5'/%3E%3Ccircle cx='48' cy='40' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  --bg-glow: rgba(126, 34, 206, 0.18);
+  --strip: linear-gradient(135deg, rgb(var(--kimoyo-500)) 25%, transparent 25%, transparent 50%, rgb(var(--kimoyo-500)) 50%, rgb(var(--kimoyo-500)) 75%, transparent 75%);
+  --strip-size: 12px 12px;
+}
+
+/* Tema de armadura tecnológica: rojo intenso, dorado y luz cian de reactor */
+[data-theme='ironman'] {
+  --onyx-950: 9, 5, 5;
+  --onyx-900: 18, 9, 9;
+  --onyx-800: 28, 13, 13;
+  --onyx-700: 42, 18, 18;
+  --onyx-600: 62, 26, 24;
+  --kimoyo-300: 252, 165, 165;
+  --kimoyo-400: 248, 113, 113;
+  --kimoyo-500: 239, 68, 68;
+  --kimoyo-600: 210, 32, 32;
+  --kimoyo-700: 160, 20, 20;
+  --vibranium-100: 255, 247, 224;
+  --vibranium-200: 250, 228, 170;
+  --vibranium-300: 238, 200, 118;
+  --vibranium-400: 199, 158, 80;
+  --vibranium-500: 140, 108, 58;
+  --ember-400: 103, 232, 249;
+  --ember-500: 34, 211, 238;
+  --glow: 239, 68, 68;
+  --font-display: 'Exo 2';
+  --font-body: 'Titillium Web';
+  --heading-tracking: 0.14em;
+  /* Rejilla hexagonal tipo HUD */
+  --bg-pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cg fill='none' stroke='%23eec876' stroke-opacity='0.06' stroke-width='1'%3E%3Cpath d='M28 0 L56 16 L56 48 L28 64 L0 48 L0 16 Z'/%3E%3Cpath d='M28 64 L28 97'/%3E%3C/g%3E%3C/svg%3E");
+  --bg-glow: rgba(210, 32, 32, 0.2);
+  --strip: repeating-linear-gradient(90deg, rgb(var(--vibranium-300)) 0 18px, transparent 18px 24px);
+  --strip-size: auto;
+}
+
 @layer base {
   html,
   body,
@@ -10,14 +74,10 @@
   }
   body {
     @apply bg-onyx-950 font-sans text-vibranium-200 antialiased;
-    /* Patrón geométrico afrofuturista original (triángulos y rombos) */
-    background-image: radial-gradient(
-        ellipse at top,
-        rgba(126, 34, 206, 0.18),
-        transparent 60%
-      ),
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cg fill='none' stroke='%23a855f7' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M0 32 L16 16 L32 32 L48 16 L64 32'/%3E%3Cpath d='M0 64 L16 48 L32 64 L48 48 L64 64'/%3E%3Cpath d='M32 0 L40 8 L32 16 L24 8 Z'/%3E%3Ccircle cx='16' cy='40' r='1.5'/%3E%3Ccircle cx='48' cy='40' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+    background-image: radial-gradient(ellipse at top, var(--bg-glow), transparent 60%),
+      var(--bg-pattern);
     background-attachment: fixed;
+    transition: background-color 0.4s ease;
   }
   ::selection {
     @apply bg-kimoyo-600 text-white;
@@ -34,7 +94,8 @@
     @apply panel transition duration-300 hover:border-kimoyo-500/60 hover:shadow-glow;
   }
   .heading {
-    @apply font-display uppercase tracking-[0.2em] text-vibranium-100;
+    @apply font-display uppercase text-vibranium-100;
+    letter-spacing: var(--heading-tracking);
   }
   .text-metal {
     @apply bg-gradient-to-b from-white via-vibranium-200 to-vibranium-400 bg-clip-text text-transparent;
@@ -51,16 +112,8 @@
   /* Franja decorativa de patrón (tipo tejido) */
   .tribal-strip {
     height: 6px;
-    background-image: linear-gradient(
-        135deg,
-        #a855f7 25%,
-        transparent 25%,
-        transparent 50%,
-        #a855f7 50%,
-        #a855f7 75%,
-        transparent 75%
-      );
-    background-size: 12px 12px;
+    background-image: var(--strip);
+    background-size: var(--strip-size);
     opacity: 0.6;
   }
 }
