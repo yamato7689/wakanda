@@ -10,7 +10,7 @@ const Layout = () => {
       <Sidebar open={open} onClose={() => setOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         <Navbar onMenu={() => setOpen(true)} />
-        <main className="flex-1 px-4 py-6 sm:px-8 sm:py-8">
+        <main className="flex-1 px-4 py-8 sm:px-10 sm:py-12">
           <Outlet />
         </main>
       </div>
