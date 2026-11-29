@@ -1,3 +1,15 @@
+# Wakanda · Plataforma familiar
+
+Plataforma privada para la familia: módulos de familia, trabajo, estudio, recreación y más.
+
+## Diseño
+
+Tema oscuro inspirado en una estética afrofuturista: negro profundo (`onyx`), brillo púrpura (`kimoyo`), plata metálica (`vibranium`) y patrones geométricos. Todo el arte (emblema, íconos, patrones) es original, sin logotipos ni recursos de terceros.
+
+- Colores, fuentes y animaciones: `tailwind.config.js`
+- Clases reutilizables (`panel`, `panel-glow`, `btn-primary`, `btn-ghost`, `input-dark`, `tribal-strip`): `src/index.css`
+- Catálogo de módulos (menú lateral + panel de inicio): `src/app/shared/modules.js`. Para agregar un módulo, añade una entrada; con `status: 'activo'` y `path` apunta a sus páginas, con `status: 'pronto'` muestra la página "En construcción".
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app), using the [Redux](https://redux.js.org/) and [Redux Toolkit](https://redux-toolkit.js.org/) template.
 
 ## Available Scripts
