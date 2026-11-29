@@ -2,6 +2,87 @@
 @tailwind components;
 @tailwind utilities;
 
-.container-app{
-  
+/* ───────────── Temas ─────────────
+   Cada tema define los mismos canales "r, g, b". Los nombres vienen del
+   tema Wakanda: onyx = fondos, vibranium = texto y bordes neutros,
+   kimoyo = color de acento, ember = acento secundario. */
+:root,
+[data-theme='wakanda'] {
+  --onyx-950: 11, 11, 15;
+  --onyx-900: 17, 17, 22;
+  --onyx-800: 24, 24, 31;
+  --onyx-700: 34, 34, 43;
+  --onyx-600: 48, 48, 60;
+  --kimoyo-300: 216, 180, 254;
+  --kimoyo-400: 192, 132, 252;
+  --kimoyo-500: 168, 85, 247;
+  --kimoyo-600: 147, 51, 234;
+  --kimoyo-700: 126, 34, 206;
+  --vibranium-100: 244, 244, 247;
+  --vibranium-200: 214, 215, 222;
+  --vibranium-300: 168, 170, 182;
+  --vibranium-400: 124, 126, 140;
+  --vibranium-500: 82, 84, 98;
+  --ember-400: 196, 199, 210;
+  --ember-500: 160, 164, 178;
+}
+
+/* Iron Man: rojo como acento y dorado como acento secundario */
+[data-theme='ironman'] {
+  --onyx-950: 13, 11, 11;
+  --onyx-900: 20, 17, 17;
+  --onyx-800: 28, 24, 23;
+  --onyx-700: 40, 34, 33;
+  --onyx-600: 58, 49, 47;
+  --kimoyo-300: 252, 165, 165;
+  --kimoyo-400: 248, 113, 113;
+  --kimoyo-500: 239, 68, 68;
+  --kimoyo-600: 220, 38, 38;
+  --kimoyo-700: 185, 28, 28;
+  --vibranium-100: 247, 244, 240;
+  --vibranium-200: 222, 216, 208;
+  --vibranium-300: 178, 170, 160;
+  --vibranium-400: 134, 126, 117;
+  --vibranium-500: 92, 85, 78;
+  --ember-400: 234, 193, 98;
+  --ember-500: 202, 158, 64;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-onyx-950 font-sans text-vibranium-200 antialiased;
+    transition: background-color 0.2s ease;
+  }
+  ::selection {
+    @apply bg-kimoyo-600 text-white;
+  }
+}
+
+@layer components {
+  .panel {
+    @apply relative rounded-xl border border-onyx-700 bg-onyx-900;
+  }
+  .panel-hover {
+    @apply panel transition-colors hover:border-onyx-600 hover:bg-onyx-800;
+  }
+  .heading {
+    @apply text-lg font-semibold tracking-tight text-vibranium-100;
+  }
+  .label {
+    @apply text-xs font-medium text-vibranium-400;
+  }
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-kimoyo-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-kimoyo-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950;
+  }
+  .btn-ghost {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-vibranium-300 transition-colors hover:bg-onyx-800 hover:text-vibranium-100;
+  }
+  .input-dark {
+    @apply w-full rounded-lg border-onyx-700 bg-onyx-900 text-sm text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-500 focus:ring-0;
+  }
 }

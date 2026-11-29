@@ -1,4 +1,20 @@
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app), using the [Redux](https://redux.js.org/) and [Redux Toolkit](https://redux-toolkit.js.org/) template.
+# Wakanda · Plataforma familiar
+
+Plataforma privada para la familia: módulos de familia, trabajo, estudio, recreación y más.
+
+## Diseño
+
+Interfaz minimalista y oscura, con tipografía Inter, bordes finos y sin efectos decorativos. Hay dos temas que solo cambian la paleta y se eligen desde el selector de la barra superior (o en el login); la elección se recuerda en el navegador:
+
+- **Wakanda** (por defecto): grises fríos con acento púrpura.
+- **Iron Man**: grises cálidos con acento rojo y detalles dorados.
+
+Cómo funcionan los temas:
+
+- Cada tema define variables CSS en `src/index.css` (`:root` / `[data-theme='ironman']`); Tailwind lee los colores de esas variables, así que las clases (`bg-kimoyo-600`, `text-vibranium-200`…) cambian solas con el tema. `onyx` = fondos, `vibranium` = texto y bordes, `kimoyo` = acento, `ember` = acento secundario.
+- La lista de temas y el contexto de React están en `src/app/shared/theme/index.js`. Para agregar un tema: define sus variables en `src/index.css` y añádelo a `themes`.
+- Clases reutilizables (`panel`, `panel-hover`, `heading`, `label`, `btn-primary`, `btn-ghost`, `input-dark`): `src/index.css`.
+- Catálogo de módulos (menú lateral + panel de inicio): `src/app/shared/modules.js`. Para agregar un módulo, añade una entrada; con `status: 'activo'` y `path` apunta a sus páginas, con `status: 'pronto'` muestra la página "En construcción".
 
 ## Available Scripts
 
