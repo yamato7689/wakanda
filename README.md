@@ -16,6 +16,10 @@ Cómo funcionan los temas:
 - Clases reutilizables (`panel`, `panel-hover`, `heading`, `label`, `btn-primary`, `btn-ghost`, `input-dark`): `src/index.css`.
 - Catálogo de módulos (menú lateral + panel de inicio): `src/app/shared/modules.js`. Para agregar un módulo, añade una entrada; con `status: 'activo'` y `path` apunta a sus páginas, con `status: 'pronto'` muestra la página "En construcción".
 
+## Cobros
+
+Cobros a clientes con Wompi: panel en `/cobros`, link de pago por correo y página `/mis-pagos` para los clientes. Cómo funciona y cómo activarlo: [docs/cobros.md](docs/cobros.md).
+
 ## Available Scripts
 
 In the project directory, you can run:

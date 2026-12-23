@@ -1,0 +1,108 @@
+const { initializeApp } = require('firebase-admin/app')
+const { getFirestore } = require('firebase-admin/firestore')
+const { setGlobalOptions } = require('firebase-functions/v2')
+const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
+const { onSchedule } = require('firebase-functions/v2/scheduler')
+const { defineSecret, defineString } = require('firebase-functions/params')
+const { createBilling, BillingError } = require('./lib/billing')
+const { fetchTransaction, isValidEvent } = require('./lib/wompi')
+const { createMailer } = require('./lib/email')
+
+initializeApp()
+setGlobalOptions({ region: 'us-central1', maxInstances: 5 })
+
+const WOMPI_PUBLIC_KEY = defineString('WOMPI_PUBLIC_KEY', { description: 'Llave pública de Wompi (pub_test_… o pub_prod_…)' })
+const ADMIN_EMAILS = defineString('ADMIN_EMAILS', { description: 'Correos que administran los cobros, separados por coma' })
+const MAIL_FROM = defineString('MAIL_FROM', { description: 'Remitente de los correos, por ejemplo: Tu Nombre <tu@correo.com>' })
+const APP_URL = defineString('APP_URL', { default: 'https://wakanda-815df.web.app', description: 'Dirección pública de la página' })
+
+const WOMPI_PRIVATE_KEY = defineSecret('WOMPI_PRIVATE_KEY')
+const WOMPI_INTEGRITY_SECRET = defineSecret('WOMPI_INTEGRITY_SECRET')
+const WOMPI_EVENTS_SECRET = defineSecret('WOMPI_EVENTS_SECRET')
+const SMTP_URL = defineSecret('SMTP_URL')
+
+// Cada función declara solo los secretos que usa; Firebase no deja leer los demás
+const billing = createBilling({
+  db: getFirestore(),
+  sendMail: (message) => createMailer({ smtpUrl: SMTP_URL.value(), from: MAIL_FROM.value() })(message),
+  getTransaction: (id) =>
+    fetchTransaction(id, { publicKey: WOMPI_PUBLIC_KEY.value(), privateKey: WOMPI_PRIVATE_KEY.value() }),
+  config: () => ({
+    publicKey: WOMPI_PUBLIC_KEY.value(),
+    get integritySecret() {
+      return WOMPI_INTEGRITY_SECRET.value()
+    },
+    appUrl: APP_URL.value().replace(/\/+$/, ''),
+  }),
+})
+
+// El correo solo cuenta si está verificado: con él se decide qué cobros ve cada quien
+const verifiedEmail = (auth) => {
+  if (!auth?.token.email || !auth.token.email_verified) {
+    throw new HttpsError('unauthenticated', 'Inicia sesión para continuar.')
+  }
+  return auth.token.email.toLowerCase()
+}
+const isAdmin = (email) =>
+  ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)
+
+const callable = (options, handler) =>
+  onCall(options, async (request) => {
+    try {
+      return await handler(request.data || {}, request.auth)
+    } catch (e) {
+      if (e instanceof HttpsError) throw e
+      if (e instanceof BillingError) throw new HttpsError(e.code, e.message)
+      console.error(e)
+      throw new HttpsError('internal', 'Algo salió mal. Inténtalo de nuevo en unos minutos.')
+    }
+  })
+
+// ---- Clientes ----
+exports.getInvoice = callable({}, (data) => billing.getInvoice(data))
+exports.createCheckout = callable({ secrets: [WOMPI_PRIVATE_KEY, WOMPI_INTEGRITY_SECRET] }, (data) =>
+  billing.createCheckout(data)
+)
+exports.confirmPayment = callable({ secrets: [WOMPI_PRIVATE_KEY] }, (data) =>
+  billing.confirmTransaction(data.transactionId)
+)
+exports.mySession = callable({}, async (_, auth) => {
+  const email = verifiedEmail(auth)
+  return { email, admin: isAdmin(email), invoices: await billing.myInvoices(email) }
+})
+
+// ---- Administración ----
+const actions = {
+  overview: () => billing.overview(),
+  saveCustomer: billing.saveCustomer,
+  createSubscription: billing.createSubscription,
+  setSubscriptionActive: billing.setSubscriptionActive,
+  createInvoice: billing.createInvoice,
+  sendInvoice: (data) => billing.sendInvoice(data.id),
+  voidInvoice: billing.voidInvoice,
+}
+exports.billingAdmin = callable({ secrets: [SMTP_URL] }, ({ action, data }, auth) => {
+  if (!isAdmin(verifiedEmail(auth))) throw new HttpsError('permission-denied', 'No tienes acceso a los cobros.')
+  if (!Object.hasOwn(actions, action)) throw new HttpsError('invalid-argument', 'Acción desconocida.')
+  return actions[action](data || {})
+})
+
+// ---- Avisos de Wompi y cobro mensual ----
+exports.wompiEvents = onRequest(
+  { secrets: [WOMPI_PRIVATE_KEY, WOMPI_EVENTS_SECRET] },
+  async (req, res) => {
+    if (req.method !== 'POST') return res.status(405).end()
+    if (!isValidEvent(req.body, WOMPI_EVENTS_SECRET.value())) return res.status(401).end()
+    try {
+      await billing.handleEvent(req.body)
+      res.status(200).end()
+    } catch (e) {
+      console.error(e) // Wompi reintenta cuando no recibe un 200
+      res.status(500).end()
+    }
+  }
+)
+exports.monthlyBilling = onSchedule(
+  { schedule: '0 8 * * *', timeZone: 'America/Bogota', secrets: [SMTP_URL], timeoutSeconds: 540, retryCount: 2 },
+  () => billing.runMonthlyBilling()
+)
