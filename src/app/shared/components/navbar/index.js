@@ -3,7 +3,7 @@ import Icon from '../icon'
 import ThemeSwitcher from '../theme-switcher'
 
 const Navbar = ({ onMenu }) => (
-  <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-onyx-700 bg-onyx-950/90 px-4 backdrop-blur sm:px-8">
+  <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-3 border-b border-onyx-700 bg-onyx-950/90 px-4 backdrop-blur sm:px-8">
     <button
       className="rounded-md p-2 text-vibranium-400 hover:text-vibranium-100 lg:hidden"
       onClick={onMenu}
