@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import Emblem from '../../../../../shared/components/emblem'
+import Mark from '../../../../../shared/components/mark'
 import Layout from '../../../../../shared/components/layout'
 import { SessionProvider, useSession } from '../../../../../shared/session'
-import { isClientSite, showFamilyName } from '../../../../../shared/site'
+import { isClientSite, showFamilyName, useClientLook } from '../../../../../shared/site'
 
 const Message = ({ children }) => (
   <main className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
-    <Emblem className="h-9 w-9" />
+    {isClientSite ? <Mark className="h-10 w-10" /> : <Emblem className="h-9 w-9" />}
     {children}
   </main>
 )
@@ -15,6 +16,8 @@ const Message = ({ children }) => (
 const Gate = () => {
   const session = useSession()
   const { pathname } = useLocation()
+  // En el dominio de clientes no se ve nada de la familia hasta saber quién entró
+  useClientLook(isClientSite && !session.family)
 
   // El dominio de clientes abre con el título «Pagos»
   useEffect(() => {

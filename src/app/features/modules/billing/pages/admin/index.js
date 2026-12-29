@@ -142,7 +142,7 @@ const Panel = () => {
               title={`${p.customerName} · ${p.concept}`}
               detail={`Pago repetido o que no coincide con el cobro. Revísalo en Wompi: ${p.transactionId}`}
             >
-              <span className="tabular-nums text-vibranium-200">{formatMoney(p.amountInCents)}</span>
+              <span className="text-vibranium-200">{formatMoney(p.amountInCents)}</span>
             </Row>
           ))}
         </List>
@@ -212,7 +212,7 @@ const Panel = () => {
             detail={i.status === 'pending' && i.emailError ? i.emailError : `Fecha límite: ${formatDate(i.dueDate)}`}
           >
             <Status invoice={i} />
-            <span className="tabular-nums text-vibranium-200">{formatMoney(i.amountInCents)}</span>
+            <span className="text-vibranium-200">{formatMoney(i.amountInCents)}</span>
             {i.status === 'pending' && (
               <span className="flex">
                 <button className="btn-ghost px-2" onClick={() => copyLink(i)}>
@@ -245,7 +245,7 @@ const Panel = () => {
             title={`${customerName(s.customerId)} · ${s.concept}`}
             detail={s.active ? `Próximo cobro: ${formatDate(s.nextBillingDate)}` : 'En pausa'}
           >
-            <span className="tabular-nums text-vibranium-200">{formatMoney(s.amountInCents)}</span>
+            <span className="text-vibranium-200">{formatMoney(s.amountInCents)}</span>
             <button
               className="btn-ghost px-2"
               onClick={() =>

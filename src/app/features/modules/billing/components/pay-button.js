@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { call } from '../../../../shared/firebase'
+import { formatMoney } from '../format'
 
-const PayButton = ({ payToken, className = '' }) => {
+const PayButton = ({ invoice, className = '' }) => {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -9,7 +10,7 @@ const PayButton = ({ payToken, className = '' }) => {
     setBusy(true)
     setError('')
     try {
-      const { url } = await call('createCheckout', { token: payToken })
+      const { url } = await call('createCheckout', { token: invoice.payToken })
       window.location.assign(url)
     } catch (e) {
       setError(e.message)
@@ -19,11 +20,11 @@ const PayButton = ({ payToken, className = '' }) => {
 
   return (
     <div className={className}>
-      <button className="btn-primary w-full disabled:opacity-50" onClick={pay} disabled={busy}>
-        {busy ? 'Abriendo Wompi…' : 'Pagar'}
+      <button className="btn-primary h-14 w-full px-6 text-base disabled:opacity-60" onClick={pay} disabled={busy}>
+        {busy ? 'Abriendo Wompi…' : `Pagar ${formatMoney(invoice.amountInCents)}`}
       </button>
       {error && (
-        <p role="alert" className="mt-2 text-sm text-ember-400">
+        <p role="alert" className="mt-3 text-sm text-ember-400">
           {error}
         </p>
       )}

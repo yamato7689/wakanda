@@ -45,8 +45,10 @@ export const call = async (name, data) => {
     return (await httpsCallable(functions, name)(data)).data
   } catch (e) {
     const code = String(e.code || '').replace('functions/', '')
-    const readable = ownCodes.includes(code) && e.message && e.message.toLowerCase() !== code.replace('-', ' ')
-    const error = new Error(readable && /\s/.test(e.message) ? e.message : FALLBACK)
+    // Firebase agrega el código HTTP al final del mensaje: «… no es válido. [404]»
+    const message = String(e.message || '').replace(/ \[\d+\]$/, '')
+    const readable = ownCodes.includes(code) && message && message.toLowerCase() !== code.replace('-', ' ')
+    const error = new Error(readable && /\s/.test(message) ? message : FALLBACK)
     error.code = code
     throw error
   }

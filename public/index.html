@@ -27,13 +27,20 @@
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <script>
       // Aplica el tema guardado antes de pintar, para evitar un parpadeo
       try {
         var t = localStorage.getItem('wakanda-theme')
         if (t) document.documentElement.dataset.theme = t
       } catch (e) {}
+      // Las páginas de clientes nacen claras. La lista de dominios es la misma
+      // de src/app/shared/site.js; React ajusta el resto de los casos.
+      if (
+        /^\/(pagar|pago|mis-pagos)(\/|$)/.test(location.pathname) ||
+        !/(^|\.)(web\.app|firebaseapp\.com|localhost)$|^127\.0\.0\.1$/.test(location.hostname)
+      )
+        document.documentElement.dataset.site = 'pagos'
     </script>
     <!-- La vista previa al compartir un link usa este título; index.js pone el definitivo -->
     <title>Pagos</title>

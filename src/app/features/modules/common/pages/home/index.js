@@ -22,42 +22,54 @@ const today = (() => {
   return d.charAt(0).toUpperCase() + d.slice(1)
 })()
 
-const ModuleCard = ({ module }) => {
-  const active = module.status === 'activo'
-  return (
-    <Link to={modulePath(module)} className="panel-hover group flex flex-col p-5">
-      <div className="flex items-center justify-between">
-        <Icon
-          name={module.icon}
-          className={`h-5 w-5 ${active ? 'text-kimoyo-400' : 'text-vibranium-400'}`}
-        />
-        {!active && <span className="text-[11px] text-vibranium-500">Próximamente</span>}
-      </div>
-      <h3 className="mt-6 text-[15px] font-medium text-vibranium-100">{module.name}</h3>
-      <p className="mt-1 text-sm leading-relaxed text-vibranium-400">{module.description}</p>
-    </Link>
-  )
-}
+// Los módulos que ya se pueden usar van primero y en grande
+const ActiveModule = ({ module }) => (
+  <Link
+    to={modulePath(module)}
+    className="panel-hover group flex items-center gap-5 p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 sm:p-8"
+  >
+    <Icon name={module.icon} className="h-8 w-8 shrink-0 text-kimoyo-400" />
+    <span className="min-w-0 flex-1">
+      <span className="block text-xl font-semibold tracking-tight text-vibranium-100">{module.name}</span>
+      <span className="mt-1 block text-vibranium-300">{module.description}</span>
+    </span>
+  </Link>
+)
+
+const UpcomingModule = ({ module }) => (
+  <Link to={modulePath(module)} className="group flex items-start gap-4 rounded-lg py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400">
+    <Icon name={module.icon} className="mt-0.5 h-5 w-5 shrink-0 text-vibranium-400" />
+    <span>
+      <span className="block font-medium text-vibranium-200 transition-colors group-hover:text-vibranium-100">{module.name}</span>
+      <span className="mt-0.5 block text-sm leading-relaxed text-vibranium-400">{module.description}</span>
+    </span>
+  </Link>
+)
 
 const Home = () => {
   const { admin } = useSession()
+  const modules = visibleModules(admin)
+  const active = modules.filter((m) => m.status === 'activo')
+  const upcoming = modules.filter((m) => m.status !== 'activo')
   return (
-    <div className="mx-auto max-w-5xl space-y-14">
+    <div className="mx-auto max-w-5xl space-y-16">
       <section>
-        <p className="label">{today}</p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-vibranium-100 sm:text-4xl">
+        <h1 className="text-4xl font-semibold tracking-tight text-vibranium-100 sm:text-5xl">
           {greeting()}, familia
         </h1>
-        <p className="mt-3 max-w-lg text-vibranium-400">
-          Nuestro espacio privado para organizar la vida en familia.
-        </p>
+        <p className="mt-3 text-lg text-vibranium-400">{today}</p>
+        <div className="mt-10 grid gap-3 sm:grid-cols-2">
+          {active.map((m) => (
+            <ActiveModule key={m.id} module={m} />
+          ))}
+        </div>
       </section>
 
       <section>
-        <h2 className="heading">Módulos</h2>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {visibleModules(admin).map((m) => (
-            <ModuleCard key={m.id} module={m} />
+        <h2 className="heading">En construcción</h2>
+        <div className="mt-3 grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
+          {upcoming.map((m) => (
+            <UpcomingModule key={m.id} module={m} />
           ))}
         </div>
       </section>
