@@ -4,7 +4,7 @@ import './index.css'
 import { store } from './app/store'
 import { Provider } from 'react-redux'
 import * as serviceWorker from './serviceWorker'
-import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import { ThemeProvider } from './app/shared/theme'
 import { isClientSite } from './app/shared/site'
@@ -38,8 +38,8 @@ root.render(
               <Route path="/pagar/:token" element={<Pay />} />
               <Route path="/pago/resultado" element={<PayResult />} />
               <Route path="/mis-pagos" element={<Portal />} />
-              {/* Todo lo de aquí adentro exige una cuenta de la familia; en el dominio de clientes no existe */}
-              <Route element={isClientSite ? <Navigate to="/mis-pagos" replace /> : <FamilyArea />}>
+              {/* Todo lo de aquí adentro exige una cuenta de la familia, sea cual sea el dominio */}
+              <Route element={<FamilyArea />}>
                 <Route path="/cobros" element={<Billing />} />
                 <Route path="/" element={<Home />} />
                 <Route path="/music/memorization" element={<MemorizationNotes />} />
