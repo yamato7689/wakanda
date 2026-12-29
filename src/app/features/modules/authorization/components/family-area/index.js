@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import Emblem from '../../../../../shared/components/emblem'
 import Layout from '../../../../../shared/components/layout'
 import { SessionProvider, useSession } from '../../../../../shared/session'
-import { isClientSite } from '../../../../../shared/site'
+import { isClientSite, showFamilyName } from '../../../../../shared/site'
 
 const Message = ({ children }) => (
   <main className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
@@ -18,7 +18,7 @@ const Gate = () => {
 
   // El dominio de clientes abre con el título «Pagos»
   useEffect(() => {
-    if (session.family) document.title = 'Wakanda · Plataforma familiar'
+    if (session.family) showFamilyName()
   }, [session.family])
 
   if (session.status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />

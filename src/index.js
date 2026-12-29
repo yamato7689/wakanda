@@ -7,7 +7,7 @@ import * as serviceWorker from './serviceWorker'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import { ThemeProvider } from './app/shared/theme'
-import { isClientSite } from './app/shared/site'
+import { isClientSite, showFamilyName } from './app/shared/site'
 import NotFound from './app/features/modules/common/pages/notFound'
 
 // Cada página se descarga solo cuando alguien la abre
@@ -22,7 +22,7 @@ const Portal = lazy(() => import('./app/features/modules/billing/pages/portal'))
 const Pay = lazy(() => import('./app/features/modules/billing/pages/pay'))
 const PayResult = lazy(() => import('./app/features/modules/billing/pages/result'))
 
-document.title = isClientSite ? 'Pagos' : 'Wakanda · Plataforma familiar'
+if (!isClientSite) showFamilyName()
 
 const container = document.getElementById('root')
 const root = createRoot(container)
