@@ -20,9 +20,10 @@ module.exports = {
         kimoyo: shades('kimoyo', [300, 400, 500, 600, 700]),
         vibranium: shades('vibranium', [100, 200, 300, 400, 500]),
         ember: shades('ember', [400, 500]),
+        action: { DEFAULT: withVar('action'), hover: withVar('action-hover') },
       },
       fontFamily: {
-        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['"Schibsted Grotesk"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
     },
   },

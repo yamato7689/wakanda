@@ -1,4 +1,5 @@
-import { isClientHost } from './site'
+import fs from 'fs'
+import { FAMILY_HOSTS, isClientHost } from './site'
 
 test('un dominio propio es el sitio de los clientes', () => {
   expect(isClientHost('payments.jonnathan.dev')).toBe(true)
@@ -8,4 +9,8 @@ test('un dominio propio es el sitio de los clientes', () => {
 test('las direcciones de Firebase y el computador local son de la familia', () => {
   const hosts = ['wakanda-815df.web.app', 'wakanda-815df--pr4-abc.web.app', 'wakanda-815df.firebaseapp.com', 'localhost', '127.0.0.1']
   hosts.forEach((host) => expect(isClientHost(host)).toBe(false))
+})
+
+test('public/index.html usa la misma lista de dominios', () => {
+  expect(fs.readFileSync('public/index.html', 'utf8')).toContain(FAMILY_HOSTS.source)
 })

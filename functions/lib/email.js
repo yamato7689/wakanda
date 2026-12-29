@@ -33,7 +33,7 @@ También puedes ver todos tus pagos en ${appUrl}/mis-pagos entrando con tu cuent
 <p>Hola, ${escapeHtml(invoice.customerName)}:</p>
 <p>Tienes un pago pendiente.</p>
 <p><strong>${escapeHtml(invoice.concept)}</strong><br>Valor: <strong>${escapeHtml(amount)}</strong><br>Fecha límite: ${escapeHtml(due)}</p>
-<p style="margin:28px 0"><a href="${link}" style="background:#7e22ce;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none">Pagar ahora</a></p>
+<p style="margin:28px 0"><a href="${link}" style="background:#0b0d11;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none">Pagar ahora</a></p>
 <p style="font-size:13px;color:#6b7280">También puedes ver todos tus pagos en <a href="${appUrl}/mis-pagos">${appUrl}/mis-pagos</a> entrando con tu cuenta de Google autorizada.</p>
 </div>`,
   }

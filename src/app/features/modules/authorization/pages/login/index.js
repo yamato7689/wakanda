@@ -12,7 +12,9 @@ import Emblem from '../../../../../shared/components/emblem'
 import ThemeSwitcher from '../../../../../shared/components/theme-switcher'
 import { firebase } from '../../../../../shared/firebase'
 import { destinations } from '../../../../../shared/routes'
-import { isClientSite } from '../../../../../shared/site'
+import { isClientSite, useClientLook } from '../../../../../shared/site'
+import ClientLayout from '../../../billing/components/client-layout'
+import GoogleIcon from '../../components/google-icon'
 
 const EMAIL_KEY = 'wakanda-login-email'
 
@@ -57,6 +59,7 @@ const Login = () => {
   const navigate = useNavigate()
   const next = destinations.includes(params.get('next')) ? params.get('next') : '/'
   const google = isClientSite || next === '/mis-pagos'
+  useClientLook(google)
   const [email, setEmail] = useState(storedEmail)
   const [fromLink, setFromLink] = useState(false)
   const [sent, setSent] = useState(false)
@@ -107,6 +110,34 @@ const Login = () => {
     })
   }
 
+  const withGoogle = () => attempt((auth) => signInWithPopup(auth, googleProvider()))
+
+  if (google) {
+    return (
+      <ClientLayout>
+        <div className="max-w-lg">
+          <h1 className="text-4xl font-semibold tracking-tight text-vibranium-100 sm:text-5xl">Entra a ver tus pagos</h1>
+          <p className="mt-4 text-lg text-vibranium-300">
+            Usa la cuenta de Google que tiene acceso. No necesitas crear otra contraseña.
+          </p>
+          <button className="btn-primary mt-10 h-14 w-full gap-3 sm:max-w-sm px-6 text-base disabled:opacity-60" disabled={busy} onClick={withGoogle}>
+            <GoogleIcon />
+            Entrar con Google
+          </button>
+          {error && (
+            <p role="alert" className="mt-4 text-ember-400">
+              {error}
+            </p>
+          )}
+          <div className="mt-8 space-y-2 text-[15px] text-vibranium-400">
+            <p>Usamos tu correo para mostrarte solo tus pagos. Nunca vemos tu contraseña.</p>
+            <p>Si te llegó un link de pago, ábrelo y paga sin entrar.</p>
+          </div>
+        </div>
+      </ClientLayout>
+    )
+  }
+
   return (
     <div className="relative flex min-h-full items-center justify-center px-4 py-12">
       <ThemeSwitcher className="absolute right-4 top-4" />
@@ -124,37 +155,34 @@ const Login = () => {
             <p className="mt-1 text-center text-sm text-vibranium-400">
               {fromLink
                 ? 'Confirma tu correo para entrar'
-                : google
-                ? 'Usa la cuenta de Google que tiene acceso a tus pagos'
                 : 'Usa el correo que tiene acceso'}
             </p>
             {!fromLink && (
               <button
                 className="btn-primary mt-8 w-full disabled:opacity-50"
                 disabled={busy}
-                onClick={() => attempt((auth) => signInWithPopup(auth, googleProvider()))}
+                onClick={withGoogle}
               >
+                <GoogleIcon />
                 Entrar con Google
               </button>
             )}
-            {!google && (
-              <form className="mt-8 space-y-4" onSubmit={submit}>
-                <label className="block">
-                  <span className="label">Correo</span>
-                  <input
-                    type="email"
-                    required
-                    autoComplete="email"
-                    className="input-dark mt-1.5"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </label>
-                <button type="submit" disabled={busy} className={`${fromLink ? 'btn-primary' : 'btn-ghost border border-onyx-700'} w-full disabled:opacity-50`}>
-                  {fromLink ? 'Entrar' : 'Enviarme un enlace de acceso'}
-                </button>
-              </form>
-            )}
+            <form className="mt-6 space-y-4" onSubmit={submit}>
+              <label className="block">
+                <span className="label">Correo</span>
+                <input
+                  type="email"
+                  required
+                  autoComplete="email"
+                  className="input-dark mt-1.5"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                />
+              </label>
+              <button type="submit" disabled={busy} className={`${fromLink ? 'btn-primary' : 'btn-ghost border border-onyx-700'} w-full disabled:opacity-50`}>
+                {fromLink ? 'Entrar' : 'Enviarme un enlace de acceso'}
+              </button>
+            </form>
           </>
         )}
         {error && (
