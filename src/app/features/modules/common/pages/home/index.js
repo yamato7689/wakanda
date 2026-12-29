@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import { modules, modulePath } from '../../../../../shared/modules'
+import { visibleModules, modulePath } from '../../../../../shared/modules'
+import { useSession } from '../../../../../shared/session'
 import Icon from '../../../../../shared/components/icon'
 
 // Datos de ejemplo para el prototipo
@@ -38,40 +39,43 @@ const ModuleCard = ({ module }) => {
   )
 }
 
-const Home = () => (
-  <div className="mx-auto max-w-5xl space-y-14">
-    <section>
-      <p className="label">{today}</p>
-      <h1 className="mt-2 text-3xl font-semibold tracking-tight text-vibranium-100 sm:text-4xl">
-        {greeting()}, familia
-      </h1>
-      <p className="mt-3 max-w-lg text-vibranium-400">
-        Nuestro espacio privado para organizar la vida en familia.
-      </p>
-    </section>
+const Home = () => {
+  const { admin } = useSession()
+  return (
+    <div className="mx-auto max-w-5xl space-y-14">
+      <section>
+        <p className="label">{today}</p>
+        <h1 className="mt-2 text-3xl font-semibold tracking-tight text-vibranium-100 sm:text-4xl">
+          {greeting()}, familia
+        </h1>
+        <p className="mt-3 max-w-lg text-vibranium-400">
+          Nuestro espacio privado para organizar la vida en familia.
+        </p>
+      </section>
 
-    <section>
-      <h2 className="heading">Módulos</h2>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {modules.map((m) => (
-          <ModuleCard key={m.id} module={m} />
-        ))}
-      </div>
-    </section>
+      <section>
+        <h2 className="heading">Módulos</h2>
+        <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {visibleModules(admin).map((m) => (
+            <ModuleCard key={m.id} module={m} />
+          ))}
+        </div>
+      </section>
 
-    <section>
-      <h2 className="heading">Próximos eventos</h2>
-      <ul className="mt-5 divide-y divide-onyx-700 border-y border-onyx-700">
-        {events.map((e) => (
-          <li key={e.title} className="flex items-center gap-4 py-3.5 text-sm">
-            <span className="w-12 tabular-nums text-vibranium-400">{e.time}</span>
-            <span className="flex-1 text-vibranium-200">{e.title}</span>
-            <span className="text-xs text-vibranium-500">{e.tag}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
-  </div>
-)
+      <section>
+        <h2 className="heading">Próximos eventos</h2>
+        <ul className="mt-5 divide-y divide-onyx-700 border-y border-onyx-700">
+          {events.map((e) => (
+            <li key={e.title} className="flex items-center gap-4 py-3.5 text-sm">
+              <span className="w-12 tabular-nums text-vibranium-400">{e.time}</span>
+              <span className="flex-1 text-vibranium-200">{e.title}</span>
+              <span className="text-xs text-vibranium-500">{e.tag}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  )
+}
 
 export default Home

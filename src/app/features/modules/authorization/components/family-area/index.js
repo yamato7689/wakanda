@@ -1,0 +1,64 @@
+import { Link, Navigate, useLocation } from 'react-router-dom'
+import Emblem from '../../../../../shared/components/emblem'
+import Layout from '../../../../../shared/components/layout'
+import { SessionProvider, useSession } from '../../../../../shared/session'
+
+const Message = ({ children }) => (
+  <main className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
+    <Emblem className="h-9 w-9" />
+    {children}
+  </main>
+)
+
+const Gate = () => {
+  const session = useSession()
+  const { pathname } = useLocation()
+
+  if (session.status === 'out') return <Navigate to={`/login?next=${encodeURIComponent(pathname)}`} replace />
+  if (session.status === 'loading') {
+    return (
+      <Message>
+        <p className="mt-6 text-vibranium-400">Cargando…</p>
+      </Message>
+    )
+  }
+  if (session.status === 'error') {
+    return (
+      <Message>
+        <p role="alert" className="mt-6 text-vibranium-300">{session.message}</p>
+        <button className="btn-primary mt-6" onClick={() => window.location.reload()}>
+          Reintentar
+        </button>
+        <button className="btn-ghost mt-2" onClick={session.logout}>
+          Salir
+        </button>
+      </Message>
+    )
+  }
+  if (!session.family) {
+    return (
+      <Message>
+        <h1 className="mt-6 text-xl font-semibold tracking-tight text-vibranium-100">
+          Esta cuenta no tiene acceso a esta página
+        </h1>
+        <p className="mt-2 text-vibranium-400">Entraste como {session.email}.</p>
+        <Link to="/mis-pagos" className="btn-primary mt-6">
+          Ver mis pagos
+        </Link>
+        <button className="btn-ghost mt-2" onClick={session.logout}>
+          Entrar con otra cuenta
+        </button>
+      </Message>
+    )
+  }
+  return <Layout />
+}
+
+// Marco de los módulos de la familia: nada se muestra sin una cuenta autorizada
+const FamilyArea = () => (
+  <SessionProvider>
+    <Gate />
+  </SessionProvider>
+)
+
+export default FamilyArea

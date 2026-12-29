@@ -11,9 +11,9 @@ import {
 import Emblem from '../../../../../shared/components/emblem'
 import ThemeSwitcher from '../../../../../shared/components/theme-switcher'
 import { firebase } from '../../../../../shared/firebase'
+import { destinations } from '../../../../../shared/routes'
 
 const EMAIL_KEY = 'wakanda-login-email'
-const destinations = ['/mis-pagos', '/cobros']
 
 const errors = {
   'auth/invalid-action-code': 'Este enlace ya se usó o venció. Pide uno nuevo.',
@@ -109,7 +109,11 @@ const Login = () => {
         ) : (
           <>
             <p className="mt-1 text-center text-sm text-vibranium-400">
-              {fromLink ? 'Confirma tu correo para entrar' : 'Usa el correo donde recibes tus cobros'}
+              {fromLink
+                ? 'Confirma tu correo para entrar'
+                : next === '/mis-pagos'
+                ? 'Usa el correo donde recibes tus cobros'
+                : 'Usa el correo que tiene acceso'}
             </p>
             <form className="mt-8 space-y-4" onSubmit={submit}>
               <label className="block">

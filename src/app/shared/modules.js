@@ -1,6 +1,7 @@
 // Catálogo de módulos de la plataforma. Agregar aquí un módulo nuevo
 // lo muestra en el menú lateral y en el panel de inicio.
 // status: 'activo' (ya tiene páginas) | 'pronto' (en construcción)
+// adminOnly: solo lo ven quienes administran la plataforma
 export const modules = [
   {
     id: 'familia',
@@ -52,6 +53,7 @@ export const modules = [
     icon: 'card',
     status: 'activo',
     path: '/cobros',
+    adminOnly: true,
   },
   {
     id: 'salud',
@@ -68,5 +70,7 @@ export const modules = [
     status: 'pronto',
   },
 ]
+
+export const visibleModules = (isAdmin) => modules.filter((m) => isAdmin || !m.adminOnly)
 
 export const modulePath = (m) => m.path || `/modulo/${m.id}`

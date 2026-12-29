@@ -5,6 +5,7 @@ const { onCall, onRequest, HttpsError } = require('firebase-functions/v2/https')
 const { onSchedule } = require('firebase-functions/v2/scheduler')
 const { defineSecret, defineString } = require('firebase-functions/params')
 const { createBilling, BillingError } = require('./lib/billing')
+const { createFamily } = require('./lib/family')
 const { fetchTransaction, isValidEvent } = require('./lib/wompi')
 const { createMailer } = require('./lib/email')
 
@@ -36,7 +37,9 @@ const billing = createBilling({
   }),
 })
 
-// El correo solo cuenta si está verificado: con él se decide qué cobros ve cada quien
+const family = createFamily({ db: getFirestore() })
+
+// El correo solo cuenta si está verificado: con él se decide qué ve cada quien
 const verifiedEmail = (auth) => {
   if (!auth?.token.email || !auth.token.email_verified) {
     throw new HttpsError('unauthenticated', 'Inicia sesión para continuar.')
@@ -68,7 +71,9 @@ exports.confirmPayment = callable({ secrets: [WOMPI_PRIVATE_KEY] }, (data) =>
 )
 exports.mySession = callable({}, async (_, auth) => {
   const email = verifiedEmail(auth)
-  return { email, admin: isAdmin(email), invoices: await billing.myInvoices(email) }
+  const admin = isAdmin(email)
+  const [invoices, isFamily] = await Promise.all([billing.myInvoices(email), admin || family.has(email)])
+  return { email, admin, family: isFamily, invoices }
 })
 
 // ---- Administración ----
@@ -85,6 +90,14 @@ exports.billingAdmin = callable({ secrets: [SMTP_URL] }, ({ action, data }, auth
   if (!isAdmin(verifiedEmail(auth))) throw new HttpsError('permission-denied', 'No tienes acceso a los cobros.')
   if (!Object.hasOwn(actions, action)) throw new HttpsError('invalid-argument', 'Acción desconocida.')
   return actions[action](data || {})
+})
+
+// Los administradores siempre tienen acceso; esta lista es para los demás
+const familyActions = { list: family.list, add: family.add, remove: family.remove }
+exports.familyAdmin = callable({}, ({ action, data }, auth) => {
+  if (!isAdmin(verifiedEmail(auth))) throw new HttpsError('permission-denied', 'No puedes cambiar quién tiene acceso.')
+  if (!Object.hasOwn(familyActions, action)) throw new HttpsError('invalid-argument', 'Acción desconocida.')
+  return familyActions[action](data || {})
 })
 
 // ---- Avisos de Wompi y cobro mensual ----
