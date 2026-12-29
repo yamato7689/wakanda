@@ -1,4 +1,5 @@
 import { Link, Navigate } from 'react-router-dom'
+import { isClientSite } from '../../../../../shared/site'
 import { SessionProvider, useSession } from '../../../../../shared/session'
 import ClientLayout from '../../components/client-layout'
 import PayButton from '../../components/pay-button'
@@ -61,7 +62,7 @@ const Portal = () => {
         </>
       )}
 
-      {session.admin && (
+      {session.admin && !isClientSite && (
         <Link to="/cobros" className="btn-ghost mt-10">
           Ir al panel de cobros
         </Link>

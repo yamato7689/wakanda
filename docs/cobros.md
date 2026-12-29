@@ -49,6 +49,18 @@ firebase deploy --only functions
 
 Anula antes los cobros de prueba que sigan pendientes.
 
+## Dominio para los clientes
+
+Los clientes entran por `https://payments.jonnathan.dev`, que muestra solo sus pagos. Es la misma página de Firebase Hosting: la familia sigue en `https://wakanda-815df.web.app`, y los links de pago enviados con esa dirección siguen funcionando.
+
+1. **Firebase Hosting**: en [Hosting](https://console.firebase.google.com/project/wakanda-815df/hosting/sites), *Agregar dominio personalizado*, escribe `payments.jonnathan.dev`. No marques la redirección a otro dominio.
+2. **DNS**: en [Squarespace](https://account.squarespace.com/domains), abre `jonnathan.dev` > *DNS* > *DNS Settings* > *Custom Records* > *Add record* y agrega los registros que muestre Firebase. En *Name* va solo `payments`. No cambies los demás registros del dominio.
+3. **Authentication**: en [Configuración > Dominios autorizados](https://console.firebase.google.com/project/wakanda-815df/authentication/settings), agrega `payments.jonnathan.dev`. Sin esto, los clientes no pueden iniciar sesión.
+4. Espera a que `https://payments.jonnathan.dev` abra sin avisos de seguridad. El certificado puede tardar hasta 24 horas.
+5. **Links nuevos**: en `functions/.env.wakanda-815df` deja `APP_URL=https://payments.jonnathan.dev` y publica con `firebase deploy --only functions`. Hazlo al final: desde ese momento los correos y el regreso desde Wompi usan esa dirección.
+
+Para usar otro nombre se repiten estos pasos; el código no lo menciona. Cualquier dominio que no sea de Firebase se trata como sitio de clientes (`src/app/shared/site.js`).
+
 ## Pruebas
 
 Requieren Java 25 para el emulador de Firestore:

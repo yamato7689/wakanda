@@ -123,3 +123,7 @@ it('valida los datos', async ({ billing, customerId }) => {
   await assert.rejects(billing.createInvoice({ ...base, customerId: 'nadie' }), /no existe/)
   await assert.rejects(billing.saveCustomer({ name: 'X', email: 'pagos@calicafe.co' }), /Ya hay/)
 })
+
+it('el panel recibe la dirección para clientes', async ({ billing }) => {
+  assert.equal((await billing.overview()).appUrl, 'https://x.co')
+})

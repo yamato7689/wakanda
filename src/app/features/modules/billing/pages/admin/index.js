@@ -103,7 +103,9 @@ const Panel = () => {
 
   const copyLink = async (invoice) => {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/pagar/${invoice.payToken}`)
+      // La dirección para clientes la define APP_URL en el servidor
+      const base = data.appUrl || window.location.origin
+      await navigator.clipboard.writeText(`${base}/pagar/${invoice.payToken}`)
       setNotice({ text: 'Link de pago copiado.' })
     } catch {
       setNotice({ error: true, text: 'No se pudo copiar el link.' })
