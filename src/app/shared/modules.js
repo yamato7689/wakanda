@@ -46,6 +46,14 @@ export const modules = [
     status: 'pronto',
   },
   {
+    id: 'cobros',
+    name: 'Cobros',
+    description: 'Clientes, cobros mensuales y pagos con Wompi.',
+    icon: 'card',
+    status: 'activo',
+    path: '/cobros',
+  },
+  {
     id: 'salud',
     name: 'Salud',
     description: 'Citas médicas, recordatorios y bienestar.',

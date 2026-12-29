@@ -1,0 +1,58 @@
+# Cobros con Wompi
+
+## Cómo funciona
+
+- **Panel `/cobros`** (solo los correos de `ADMIN_EMAILS`): clientes, cobros mensuales, cobros únicos, reenviar o copiar el link, anular.
+- **Correo con link**: lleva a `/pagar/<código>`, donde el cliente paga sin iniciar sesión.
+- **`/mis-pagos`**: el cliente entra con Google o con un enlace que recibe por correo (sin contraseña) y ve sus pagos pendientes y su historial. Solo ve los cobros hechos a ese correo.
+- **Cobro mensual**: cada día a las 8:00 a. m. (hora de Colombia) se crean y envían los cobros que tocan. El cliente tiene 5 días para pagar. No se debita automáticamente: cada mes el cliente paga desde el link.
+- **Confirmación**: un cobro queda pagado cuando la API de Wompi confirma la transacción, no por lo que diga el navegador. Si alguien paga dos veces, aparece en «Pagos por revisar»; la devolución se hace en Wompi.
+
+El servidor son Cloud Functions (`functions/`) y los datos están en Firestore, sin acceso directo desde el navegador (`firestore.rules`).
+
+## Activarlo (una sola vez)
+
+1. **Firebase** ([consola](https://console.firebase.google.com/project/wakanda-815df)):
+   - Pasa el proyecto al plan **Blaze**; Cloud Functions lo exige. Conviene crear una alerta de presupuesto.
+   - *Firestore Database*: crea la base de datos en modo producción.
+   - *Authentication > Método de acceso*: activa **Google** y **Correo electrónico**, con la opción **Vínculo del correo electrónico**.
+   - *Configuración del proyecto > Tus apps*: si no hay una app web, crea una y vincúlala a Firebase Hosting.
+2. **Correo**: con Gmail, activa la verificación en dos pasos y crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords). El valor de `SMTP_URL` es `smtps://TU_CORREO:CONTRASEÑA@smtp.gmail.com:465`, con la `@` de tu correo escrita como `%40` y la contraseña sin espacios.
+3. **Wompi** ([comercios.wompi.co](https://comercios.wompi.co)): en la sección de desarrolladores copia las llaves pública y privada, el secreto de integridad y el de eventos. Empieza con las de **prueba** (`pub_test_…`).
+4. **Publicar**, desde tu computador y en la carpeta del repositorio, con Node 22 o superior:
+
+   ```sh
+   npm install -g firebase-tools
+   firebase login
+   npm --prefix functions ci
+   firebase deploy --only functions,firestore
+   ```
+
+   La primera vez pide cada valor. Los secretos quedan en Google Secret Manager y los demás en `functions/.env.wakanda-815df`, que git ignora. **No los subas al repositorio, que es público.**
+5. **Eventos de Wompi**: en el panel de Wompi registra como URL de eventos `https://us-central1-wakanda-815df.cloudfunctions.net/wompiEvents`.
+6. Entra a `/cobros`, crea un cliente con tu propio correo y haz un pago de prueba.
+
+La página se publica sola al fusionar en `main`; las funciones se publican con el comando del paso 4.
+
+### Pasar a pagos reales
+
+Cambia `WOMPI_PUBLIC_KEY` en `functions/.env.wakanda-815df` por la llave `pub_prod_…`, actualiza los tres secretos y vuelve a publicar. Registra también la URL de eventos en el ambiente de producción de Wompi.
+
+```sh
+firebase functions:secrets:set WOMPI_PRIVATE_KEY
+firebase functions:secrets:set WOMPI_INTEGRITY_SECRET
+firebase functions:secrets:set WOMPI_EVENTS_SECRET
+firebase deploy --only functions
+```
+
+Anula antes los cobros de prueba que sigan pendientes.
+
+## Pruebas
+
+Requieren Java 25 para el emulador de Firestore:
+
+```sh
+firebase emulators:exec --project demo-wakanda --only firestore "npm --prefix functions test"
+```
+
+Para usar la página con emuladores, arranca `firebase emulators:start --project demo-wakanda` y `REACT_APP_FIREBASE_EMULATORS=true npm start`.

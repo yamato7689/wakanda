@@ -102,3 +102,7 @@ dist
 
 # TernJS port file
 .tern-port
+
+# Parámetros y secretos locales de las Cloud Functions
+functions/.env*
+functions/.secret.local

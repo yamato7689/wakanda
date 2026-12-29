@@ -84,5 +84,6 @@
   }
   .input-dark {
     @apply w-full rounded-lg border-onyx-700 bg-onyx-900 text-sm text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-500 focus:ring-0;
+    color-scheme: dark;
   }
 }
