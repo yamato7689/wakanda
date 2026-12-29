@@ -7,14 +7,15 @@ import * as serviceWorker from './serviceWorker'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 
 import { ThemeProvider } from './app/shared/theme'
-import Layout from './app/shared/components/layout'
-import Home from './app/features/modules/common/pages/home'
-import ModulePlaceholder from './app/features/modules/common/pages/module'
-import MemorizationNotes from './app/features/modules/music/pages/memorization-notes'
 import NotFound from './app/features/modules/common/pages/notFound'
 
-// Estas páginas usan Firebase; se descargan solo cuando alguien las abre
+// Cada página se descarga solo cuando alguien la abre
 const Login = lazy(() => import('./app/features/modules/authorization/pages/login'))
+const FamilyArea = lazy(() => import('./app/features/modules/authorization/components/family-area'))
+const Access = lazy(() => import('./app/features/modules/authorization/pages/access'))
+const Home = lazy(() => import('./app/features/modules/common/pages/home'))
+const ModulePlaceholder = lazy(() => import('./app/features/modules/common/pages/module'))
+const MemorizationNotes = lazy(() => import('./app/features/modules/music/pages/memorization-notes'))
 const Billing = lazy(() => import('./app/features/modules/billing/pages/admin'))
 const Portal = lazy(() => import('./app/features/modules/billing/pages/portal'))
 const Pay = lazy(() => import('./app/features/modules/billing/pages/pay'))
@@ -34,13 +35,15 @@ root.render(
               <Route path="/pagar/:token" element={<Pay />} />
               <Route path="/pago/resultado" element={<PayResult />} />
               <Route path="/mis-pagos" element={<Portal />} />
-              <Route element={<Layout />}>
+              {/* Todo lo de aquí adentro exige una cuenta de la familia */}
+              <Route element={<FamilyArea />}>
                 <Route path="/cobros" element={<Billing />} />
                 <Route path="/" element={<Home />} />
                 <Route path="/music/memorization" element={<MemorizationNotes />} />
                 <Route path="/modulo/:id" element={<ModulePlaceholder />} />
-                <Route path="*" element={<NotFound />} />
+                <Route path="/acceso" element={<Access />} />
               </Route>
+              <Route path="*" element={<NotFound />} />
             </Routes>
           </Suspense>
         </BrowserRouter>

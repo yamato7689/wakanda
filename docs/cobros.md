@@ -10,6 +10,8 @@
 
 El servidor son Cloud Functions (`functions/`) y los datos están en Firestore, sin acceso directo desde el navegador (`firestore.rules`).
 
+El panel vive junto a los módulos de la familia, que exigen una cuenta autorizada desde `/acceso`. Los clientes no pueden abrirlos.
+
 ## Activarlo (una sola vez)
 
 1. **Firebase** ([consola](https://console.firebase.google.com/project/wakanda-815df)):

@@ -355,4 +355,4 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
   }
 }
 
-module.exports = { createBilling, BillingError }
+module.exports = { createBilling, BillingError, email }

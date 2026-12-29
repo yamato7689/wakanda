@@ -16,6 +16,13 @@ Cómo funcionan los temas:
 - Clases reutilizables (`panel`, `panel-hover`, `heading`, `label`, `btn-primary`, `btn-ghost`, `input-dark`): `src/index.css`.
 - Catálogo de módulos (menú lateral + panel de inicio): `src/app/shared/modules.js`. Para agregar un módulo, añade una entrada; con `status: 'activo'` y `path` apunta a sus páginas, con `status: 'pronto'` muestra la página "En construcción".
 
+## Acceso
+
+Los módulos de la familia exigen iniciar sesión con una cuenta autorizada. Quien administra (`ADMIN_EMAILS`) siempre entra, y desde `/acceso` da o quita acceso a los demás. Los clientes solo usan `/pagar/…`, `/pago/resultado` y `/mis-pagos`.
+
+- El repositorio es público: no escribas correos de la familia en él. La lista se guarda en Firestore.
+- El bloqueo de pantalla no protege datos por sí solo. Cuando un módulo guarde información real, debe leerla desde una función que compruebe `family.has(correo)`, igual que hacen los cobros.
+
 ## Cobros
 
 Cobros a clientes con Wompi: panel en `/cobros`, link de pago por correo y página `/mis-pagos` para los clientes. Cómo funciona y cómo activarlo: [docs/cobros.md](docs/cobros.md).

@@ -10,7 +10,9 @@ export const SessionProvider = ({ children }) => {
 
   const load = useCallback(async () => {
     try {
-      setSession({ status: 'in', ...(await call('mySession')) })
+      const data = await call('mySession')
+      // Quien administra siempre es de la familia
+      setSession({ status: 'in', ...data, family: Boolean(data.admin || data.family) })
     } catch (e) {
       setSession({ status: 'error', message: e.message })
     }

@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Navigate } from 'react-router-dom'
 import { call } from '../../../../../shared/firebase'
-import { SessionProvider, useSession } from '../../../../../shared/session'
+import { useSession } from '../../../../../shared/session'
 import Status from '../../components/status'
 import { formatDate, formatMoney, today } from '../../format'
 
@@ -266,32 +265,13 @@ const Panel = () => {
 }
 
 const Admin = () => {
-  const session = useSession()
-  if (session.status === 'out') return <Navigate to="/login?next=/cobros" replace />
+  const { admin: isAdmin } = useSession()
   return (
     <div className="mx-auto max-w-5xl">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight text-vibranium-100">Cobros</h1>
-        {session.status !== 'loading' && (
-          <button className="btn-ghost" onClick={session.logout}>
-            Salir
-          </button>
-        )}
-      </div>
-      {session.status === 'loading' && <p className="mt-6 text-vibranium-400">Cargando…</p>}
-      {session.status === 'error' && <p className="mt-6 text-vibranium-300">{session.message}</p>}
-      {session.status === 'in' && !session.admin && (
-        <p className="mt-6 text-vibranium-300">Tu cuenta no administra los cobros.</p>
-      )}
-      {session.status === 'in' && session.admin && <Panel />}
+      <h1 className="text-2xl font-semibold tracking-tight text-vibranium-100">Cobros</h1>
+      {isAdmin ? <Panel /> : <p className="mt-6 text-vibranium-300">Tu cuenta no administra los cobros.</p>}
     </div>
   )
 }
 
-const AdminPage = () => (
-  <SessionProvider>
-    <Admin />
-  </SessionProvider>
-)
-
-export default AdminPage
+export default Admin
