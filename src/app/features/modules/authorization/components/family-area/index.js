@@ -28,7 +28,7 @@ const Gate = () => {
   if (session.status === 'loading') {
     return (
       <Message>
-        <p className="mt-6 text-vibranium-400">Cargando…</p>
+        <p className="mt-6 text-vibranium-300">Cargando…</p>
       </Message>
     )
   }
@@ -50,10 +50,10 @@ const Gate = () => {
   if (!session.family) {
     return (
       <Message>
-        <h1 className="mt-6 text-xl font-semibold tracking-tight text-vibranium-100">
+        <h1 className="mt-6 text-3xl font-semibold tracking-tight text-vibranium-100">
           Esta cuenta no tiene acceso a esta página
         </h1>
-        <p className="mt-2 text-vibranium-400">Entraste como {session.email}.</p>
+        <p className="mt-2 text-vibranium-300">Entraste como {session.email}.</p>
         <Link to="/mis-pagos" className="btn-primary mt-6">
           Ver mis pagos
         </Link>

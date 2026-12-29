@@ -1,14 +1,7 @@
 import { Link } from 'react-router-dom'
 import { visibleModules, modulePath } from '../../../../../shared/modules'
 import { useSession } from '../../../../../shared/session'
-import Icon from '../../../../../shared/components/icon'
-
-// Datos de ejemplo para el prototipo
-const events = [
-  { time: '08:00', title: 'Llevar a los niños al colegio', tag: 'Familia' },
-  { time: '17:30', title: 'Práctica de guitarra', tag: 'Música' },
-  { time: 'Sáb', title: 'Paseo al parque', tag: 'Recreación' },
-]
+import { BigEmblem } from '../../../../../shared/components/emblem'
 
 const greeting = () => {
   const h = new Date().getHours()
@@ -17,34 +10,8 @@ const greeting = () => {
   return 'Buenas noches'
 }
 
-const today = (() => {
-  const d = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })
-  return d.charAt(0).toUpperCase() + d.slice(1)
-})()
-
-// Los módulos que ya se pueden usar van primero y en grande
-const ActiveModule = ({ module }) => (
-  <Link
-    to={modulePath(module)}
-    className="panel-hover group flex items-center gap-5 p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 sm:p-8"
-  >
-    <Icon name={module.icon} className="h-8 w-8 shrink-0 text-kimoyo-400" />
-    <span className="min-w-0 flex-1">
-      <span className="block text-xl font-semibold tracking-tight text-vibranium-100">{module.name}</span>
-      <span className="mt-1 block text-vibranium-300">{module.description}</span>
-    </span>
-  </Link>
-)
-
-const UpcomingModule = ({ module }) => (
-  <Link to={modulePath(module)} className="group flex items-start gap-4 rounded-lg py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400">
-    <Icon name={module.icon} className="mt-0.5 h-5 w-5 shrink-0 text-vibranium-400" />
-    <span>
-      <span className="block font-medium text-vibranium-200 transition-colors group-hover:text-vibranium-100">{module.name}</span>
-      <span className="mt-0.5 block text-sm leading-relaxed text-vibranium-400">{module.description}</span>
-    </span>
-  </Link>
-)
+const today = () =>
+  new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })
 
 const Home = () => {
   const { admin } = useSession()
@@ -52,41 +19,47 @@ const Home = () => {
   const active = modules.filter((m) => m.status === 'activo')
   const upcoming = modules.filter((m) => m.status !== 'activo')
   return (
-    <div className="mx-auto max-w-5xl space-y-16">
-      <section>
-        <h1 className="text-4xl font-semibold tracking-tight text-vibranium-100 sm:text-5xl">
-          {greeting()}, familia
+    <>
+      <BigEmblem />
+      <div className="relative">
+        <h1 className="text-[clamp(3.25rem,11vw,8.5rem)] font-semibold leading-[0.9] tracking-[-0.045em] text-vibranium-100">
+          {greeting()},
+          <br />
+          familia
         </h1>
-        <p className="mt-3 text-lg text-vibranium-400">{today}</p>
-        <div className="mt-10 grid gap-3 sm:grid-cols-2">
+        <p className="mt-6 text-xl text-vibranium-200">Hoy es {today()}.</p>
+
+        {/* Lo que ya se puede usar, como un índice en letra grande */}
+        <ul className="mt-20 border-t border-onyx-600 sm:mt-28">
           {active.map((m) => (
-            <ActiveModule key={m.id} module={m} />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="heading">En construcción</h2>
-        <div className="mt-3 grid gap-x-10 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-          {upcoming.map((m) => (
-            <UpcomingModule key={m.id} module={m} />
-          ))}
-        </div>
-      </section>
-
-      <section>
-        <h2 className="heading">Próximos eventos</h2>
-        <ul className="mt-5 divide-y divide-onyx-700 border-y border-onyx-700">
-          {events.map((e) => (
-            <li key={e.title} className="flex items-center gap-4 py-3.5 text-sm">
-              <span className="w-12 tabular-nums text-vibranium-400">{e.time}</span>
-              <span className="flex-1 text-vibranium-200">{e.title}</span>
-              <span className="text-xs text-vibranium-500">{e.tag}</span>
+            <li key={m.id} className="border-b border-onyx-600">
+              <Link
+                to={modulePath(m)}
+                className="group flex flex-col gap-x-10 gap-y-2 py-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 sm:flex-row sm:items-baseline sm:py-8"
+              >
+                <span className="text-4xl font-semibold tracking-[-0.035em] text-vibranium-100 transition-colors group-hover:text-kimoyo-400 sm:w-1/2 sm:text-6xl">
+                  {m.name}
+                </span>
+                <span className="text-lg text-vibranium-200 sm:flex-1">{m.description}</span>
+              </Link>
             </li>
           ))}
         </ul>
-      </section>
-    </div>
+
+        <section className="mt-14 gap-x-10 sm:flex">
+          <h2 className="text-lg text-vibranium-300 sm:w-1/2">En construcción</h2>
+          <ul className="mt-4 flex flex-wrap gap-x-7 gap-y-3 text-lg sm:mt-0 sm:flex-1">
+            {upcoming.map((m) => (
+              <li key={m.id}>
+                <Link to={modulePath(m)} className="text-link">
+                  {m.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </>
   )
 }
 

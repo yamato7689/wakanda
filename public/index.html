@@ -38,7 +38,7 @@
       // de src/app/shared/site.js; React ajusta el resto de los casos.
       if (
         /^\/(pagar|pago|mis-pagos)(\/|$)/.test(location.pathname) ||
-        !/(^|\.)(web\.app|firebaseapp\.com|localhost)$|^127\.0\.0\.1$/.test(location.hostname)
+        !/(^|\.)(web\.app|firebaseapp\.com|localhost)$|^127\.0\.0\.1$|^wakanda\./.test(location.hostname)
       )
         document.documentElement.dataset.site = 'pagos'
     </script>

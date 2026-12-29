@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState } from 'react'
 import { call } from '../../../../../shared/firebase'
 import { useSession } from '../../../../../shared/session'
+import Amount from '../../components/amount'
 import Status from '../../components/status'
-import { formatDate, formatMoney, today } from '../../format'
+import { formatDate, formatMoney, isLate, today } from '../../format'
 
 const admin = (action, data) => call('billingAdmin', { action, data })
 
 const Field = ({ label, hint, ...props }) => (
   <label className="block">
     <span className="label">{label}</span>
-    <input type="text" required className="input-dark mt-1.5" {...props} />
+    <input type="text" required className="input-dark mt-2 h-12" {...props} />
     {hint && <span className="mt-1.5 block text-xs text-vibranium-400">{hint}</span>}
   </label>
 )
@@ -20,7 +21,7 @@ const splitEmails = (value) => value.split(/[\s,;]+/).filter(Boolean)
 const CustomerSelect = ({ customers }) => (
   <label className="block">
     <span className="label">Cliente</span>
-    <select name="customerId" required defaultValue="" className="input-dark mt-1.5">
+    <select name="customerId" required defaultValue="" className="input-dark mt-2 h-12">
       <option value="" disabled>
         Elige un cliente
       </option>
@@ -33,8 +34,8 @@ const CustomerSelect = ({ customers }) => (
   </label>
 )
 
-// Formulario que se envía a una acción y se limpia si sale bien
-const ActionForm = ({ title, submit, onSubmit, children }) => {
+// Formulario que se envía a una acción
+const ActionForm = ({ title, submit, onSubmit, onCancel, children }) => {
   const [busy, setBusy] = useState(false)
   const send = async (e) => {
     e.preventDefault()
@@ -42,37 +43,42 @@ const ActionForm = ({ title, submit, onSubmit, children }) => {
     const values = Object.fromEntries(new FormData(form))
     if (values.pesos) values.amountInCents = Number(values.pesos) * 100
     setBusy(true)
-    if (await onSubmit(values)) form.reset()
-    setBusy(false)
+    // Si sale bien, el formulario se cierra
+    if (!(await onSubmit(values))) setBusy(false)
   }
   return (
-    <form onSubmit={send} className="panel flex flex-col gap-4 p-5">
+    <form onSubmit={send} className="mt-10 max-w-3xl rounded-lg bg-onyx-900 p-5 sm:p-8">
       <h2 className="heading">{title}</h2>
-      {children}
-      <button type="submit" disabled={busy} className="btn-primary mt-auto disabled:opacity-50">
-        {busy ? 'Guardando…' : submit}
-      </button>
+      <div className="mt-6 grid items-start gap-5 sm:grid-cols-2">{children}</div>
+      <div className="mt-8 flex flex-wrap gap-2">
+        <button type="submit" disabled={busy} className="btn-primary h-12 px-6 text-base disabled:opacity-60">
+          {busy ? 'Guardando…' : submit}
+        </button>
+        <button type="button" className="btn-ghost h-12 text-base" onClick={onCancel}>
+          Cancelar
+        </button>
+      </div>
     </form>
   )
 }
 
 const Row = ({ title, detail, children }) => (
-  <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5 text-sm">
-    <div className="min-w-0 flex-1 basis-56">
+  <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-4">
+    <div className="min-w-0 flex-1 basis-full sm:basis-56">
       <p className="text-vibranium-100">{title}</p>
-      <p className="mt-0.5 text-vibranium-400">{detail}</p>
+      <p className="mt-0.5 break-words text-sm text-vibranium-300">{detail}</p>
     </div>
     {children}
   </li>
 )
 
 const List = ({ title, empty, children }) => (
-  <section className="mt-12">
+  <section className="mt-16">
     <h2 className="heading">{title}</h2>
     {children.length === 0 ? (
       <p className="mt-3 text-sm text-vibranium-400">{empty}</p>
     ) : (
-      <ul className="mt-4 divide-y divide-onyx-700 border-y border-onyx-700">{children}</ul>
+      <ul className="mt-4 divide-y divide-onyx-600 border-y border-onyx-600">{children}</ul>
     )}
   </section>
 )
@@ -82,6 +88,7 @@ const Panel = () => {
   const [notice, setNotice] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [editing, setEditing] = useState(null)
+  const [form, setForm] = useState(null) // 'invoice' | 'subscription' | 'customer'
 
   const refresh = useCallback(async () => setData(await admin('overview')), [])
   useEffect(() => {
@@ -97,6 +104,8 @@ const Panel = () => {
           ? { error: true, text: 'El cobro quedó guardado, pero no se pudo enviar el correo. Puedes reenviarlo desde la lista.' }
           : { text: done }
       )
+      setForm(null)
+      setEditing(null)
       await refresh()
       return true
     } catch (e) {
@@ -117,7 +126,7 @@ const Panel = () => {
   }
 
   const noticeView = notice && (
-    <p role="status" className={`panel mt-6 p-4 text-sm ${notice.error ? 'text-ember-400' : 'text-vibranium-200'}`}>
+    <p role="status" className={`mt-8 rounded-lg bg-onyx-900 p-4 ${notice.error ? 'text-ember-400' : 'text-vibranium-200'}`}>
       {notice.text}
     </p>
   )
@@ -125,15 +134,101 @@ const Panel = () => {
 
   const customerName = (id) => data.customers.find((c) => c.id === id)?.name || 'Cliente'
 
+  const pending = data.invoices.filter((i) => i.status === 'pending')
+  const late = pending.filter((i) => isLate(i.dueDate)).length
+  const closeForm = () => {
+    setForm(null)
+    setEditing(null)
+  }
+  const openForm = (name) => {
+    closeForm()
+    setNotice(null)
+    setForm(name)
+  }
+
   return (
     <>
-      {data.testMode && (
-        <p className="mt-3 text-sm text-ember-400">
-          Modo de prueba de Wompi: los pagos no mueven dinero real.
-        </p>
+      <p className="mt-10 text-xl text-vibranium-200">
+        {pending.length === 0
+          ? 'No hay cobros pendientes.'
+          : `Por cobrar en ${pending.length} ${pending.length === 1 ? 'cobro' : 'cobros'}`}
+        {late > 0 && <span className="text-ember-400">, {late === 1 ? '1 vencido' : `${late} vencidos`}</span>}
+      </p>
+      {pending.length > 0 && (
+        <Amount cents={pending.reduce((sum, i) => sum + i.amountInCents, 0)} className="mt-3" />
       )}
-      {noticeView}
+      {data.testMode && (
+        <p className="mt-6 text-ember-400">Modo de prueba de Wompi: los pagos no mueven dinero real.</p>
+      )}
 
+      <div className="mt-10 flex flex-wrap gap-2">
+        {[
+          ['invoice', 'Nuevo cobro'],
+          ['subscription', 'Nuevo cobro mensual'],
+          ['customer', 'Nuevo cliente'],
+        ].map(([name, label], n) => (
+          <button
+            key={name}
+            aria-expanded={form === name && !editing}
+            className={`h-12 px-6 text-base ${n === 0 ? 'btn-primary' : 'btn-ghost border border-onyx-600 text-vibranium-100'}`}
+            onClick={() => openForm(name)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {noticeView}
+      {form === 'customer' && (
+        <ActionForm
+          key={editing?.id || 'new'}
+          title={editing ? 'Editar cliente' : 'Nuevo cliente'}
+          submit={editing ? 'Guardar cambios' : 'Agregar cliente'}
+          onCancel={closeForm}
+          onSubmit={(v) =>
+            run('saveCustomer', { ...v, accessEmails: splitEmails(v.accessEmails), id: editing?.id }, 'Cliente guardado.')
+          }
+        >
+          <Field label="Nombre" name="name" maxLength={120} defaultValue={editing?.name} />
+          <Field label="Correo para los cobros" name="email" type="email" defaultValue={editing?.email} />
+          <div className="sm:col-span-2">
+            <Field
+              label="Cuentas de Google que pueden entrar"
+              name="accessEmails"
+              required={false}
+              defaultValue={editing?.accessEmails?.join(', ')}
+              hint="Separa varias con coma. Sin ninguna, el cliente solo paga desde el link del correo."
+            />
+          </div>
+        </ActionForm>
+      )}
+      {form === 'subscription' && (
+        <ActionForm
+          title="Nuevo cobro mensual"
+          submit="Programar cobro mensual"
+          onCancel={closeForm}
+          onSubmit={(v) =>
+            run('createSubscription', v, `Listo. El primer cobro sale el ${formatDate(v.firstBillingDate)}.`)
+          }
+        >
+          <CustomerSelect customers={data.customers} />
+          <Field label="Servicio" name="concept" maxLength={120} placeholder="Uso mensual de la app" />
+          <Field label="Valor mensual (COP)" name="pesos" type="number" min="1" step="1" />
+          <Field label="Primer cobro" name="firstBillingDate" type="date" min={today()} />
+        </ActionForm>
+      )}
+      {form === 'invoice' && (
+        <ActionForm
+          title="Nuevo cobro"
+          submit="Crear y enviar por correo"
+          onCancel={closeForm}
+          onSubmit={(v) => run('createInvoice', v, 'Cobro creado y enviado por correo.')}
+        >
+          <CustomerSelect customers={data.customers} />
+          <Field label="Concepto" name="concept" maxLength={120} />
+          <Field label="Valor (COP)" name="pesos" type="number" min="1" step="1" />
+          <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
+        </ActionForm>
+      )}
       {data.paymentsToReview.length > 0 && (
         <List title="Pagos por revisar">
           {data.paymentsToReview.map((p) => (
@@ -148,63 +243,7 @@ const Panel = () => {
         </List>
       )}
 
-      <div className="mt-8 grid gap-3 lg:grid-cols-3">
-        <ActionForm
-          key={editing?.id || 'new'}
-          title={editing ? 'Editar cliente' : 'Nuevo cliente'}
-          submit={editing ? 'Guardar cambios' : 'Agregar cliente'}
-          onSubmit={async (v) => {
-            const ok = await run(
-              'saveCustomer',
-              { ...v, accessEmails: splitEmails(v.accessEmails), id: editing?.id },
-              'Cliente guardado.'
-            )
-            if (ok) setEditing(null)
-            return ok
-          }}
-        >
-          <Field label="Nombre" name="name" maxLength={120} defaultValue={editing?.name} />
-          <Field label="Correo para los cobros" name="email" type="email" defaultValue={editing?.email} />
-          <Field
-            label="Cuentas de Google que pueden entrar"
-            name="accessEmails"
-            required={false}
-            defaultValue={editing?.accessEmails?.join(', ')}
-            hint="Separa varias con coma. Sin ninguna, el cliente solo paga desde el link del correo."
-          />
-          {editing && (
-            <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>
-              Cancelar
-            </button>
-          )}
-        </ActionForm>
-
-        <ActionForm
-          title="Cobro mensual"
-          submit="Programar cobro mensual"
-          onSubmit={(v) =>
-            run('createSubscription', v, `Listo. El primer cobro sale el ${formatDate(v.firstBillingDate)}.`)
-          }
-        >
-          <CustomerSelect customers={data.customers} />
-          <Field label="Servicio" name="concept" maxLength={120} placeholder="Uso mensual de la app" />
-          <Field label="Valor mensual (COP)" name="pesos" type="number" min="1" step="1" />
-          <Field label="Primer cobro" name="firstBillingDate" type="date" min={today()} />
-        </ActionForm>
-
-        <ActionForm
-          title="Cobro único"
-          submit="Crear y enviar por correo"
-          onSubmit={(v) => run('createInvoice', v, 'Cobro creado y enviado por correo.')}
-        >
-          <CustomerSelect customers={data.customers} />
-          <Field label="Concepto" name="concept" maxLength={120} />
-          <Field label="Valor (COP)" name="pesos" type="number" min="1" step="1" />
-          <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
-        </ActionForm>
-      </div>
-
-      <List title="Cobros" empty="Todavía no hay cobros.">
+      <List title="Todos los cobros" empty="Todavía no hay cobros.">
         {data.invoices.map((i) => (
           <Row
             key={i.id}
@@ -276,6 +315,7 @@ const Panel = () => {
             <button
               className="btn-ghost px-2"
               onClick={() => {
+                openForm('customer')
                 setEditing(c)
                 document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' })
               }}
@@ -292,8 +332,8 @@ const Panel = () => {
 const Admin = () => {
   const { admin: isAdmin } = useSession()
   return (
-    <div className="mx-auto max-w-5xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-vibranium-100">Cobros</h1>
+    <div>
+      <h1 className="title">Cobros</h1>
       {isAdmin ? <Panel /> : <p className="mt-6 text-vibranium-300">Tu cuenta no administra los cobros.</p>}
     </div>
   )
