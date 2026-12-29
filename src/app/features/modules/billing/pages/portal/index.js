@@ -1,5 +1,4 @@
-import { Link, Navigate } from 'react-router-dom'
-import { isClientSite } from '../../../../../shared/site'
+import { Link, Navigate, useLocation } from 'react-router-dom'
 import { SessionProvider, useSession } from '../../../../../shared/session'
 import ClientLayout from '../../components/client-layout'
 import PayButton from '../../components/pay-button'
@@ -8,6 +7,7 @@ import { formatDate, formatMoment, formatMoney } from '../../format'
 
 const Portal = () => {
   const session = useSession()
+  const { state } = useLocation()
   if (session.status === 'out') return <Navigate to="/login?next=/mis-pagos" replace />
 
   const logout = session.status !== 'loading' && (
@@ -15,9 +15,9 @@ const Portal = () => {
       Salir
     </button>
   )
-  const panelLink = session.admin && !isClientSite && (
-    <Link to="/cobros" className="btn-ghost mt-10">
-      Ir al panel de cobros
+  const homeLink = session.family && (
+    <Link to="/" className="btn-ghost mt-10">
+      Ir a Wakanda
     </Link>
   )
   if (session.status !== 'in') {
@@ -27,6 +27,10 @@ const Portal = () => {
       </ClientLayout>
     )
   }
+
+  // La familia entra siempre a sus módulos; si alguien también es cliente,
+  // puede abrir esta página después de iniciar sesión
+  if (session.family && (state?.fromLogin || !session.customer)) return <Navigate to="/" replace />
 
   // Con las funciones anteriores a este cambio, `customer` no viene
   if (session.customer === false) {
@@ -43,7 +47,6 @@ const Portal = () => {
           <button className="btn-primary mt-6" onClick={session.logout}>
             {session.google ? 'Entrar con otra cuenta' : 'Entrar con Google'}
           </button>
-          {panelLink}
         </div>
       </ClientLayout>
     )
@@ -88,7 +91,7 @@ const Portal = () => {
         </>
       )}
 
-      {panelLink}
+      {homeLink}
     </ClientLayout>
   )
 }

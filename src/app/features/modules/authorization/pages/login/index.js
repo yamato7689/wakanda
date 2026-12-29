@@ -55,7 +55,7 @@ const googleProvider = () => {
 const Login = () => {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const next = destinations.includes(params.get('next')) ? params.get('next') : isClientSite ? '/mis-pagos' : '/'
+  const next = destinations.includes(params.get('next')) ? params.get('next') : '/'
   const google = isClientSite || next === '/mis-pagos'
   const [email, setEmail] = useState(storedEmail)
   const [fromLink, setFromLink] = useState(false)
@@ -70,7 +70,7 @@ const Login = () => {
       .then(({ auth }) => {
         if (!active) return
         setFromLink(!google && isSignInWithEmailLink(auth, window.location.href))
-        stop = onAuthStateChanged(auth, (user) => user && navigate(next, { replace: true }))
+        stop = onAuthStateChanged(auth, (user) => user && navigate(next, { replace: true, state: { fromLogin: true } }))
       })
       .catch(() => active && setError('El inicio de sesión no está disponible en este momento.'))
     return () => {
