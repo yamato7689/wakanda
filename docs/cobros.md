@@ -4,7 +4,7 @@
 
 - **Panel `/cobros`** (solo los correos de `ADMIN_EMAILS`): clientes, cobros mensuales, cobros únicos, reenviar o copiar el link, anular.
 - **Correo con link**: lleva a `/pagar/<código>`, donde el cliente paga sin iniciar sesión.
-- **`/mis-pagos`**: el cliente entra con Google o con un enlace que recibe por correo (sin contraseña) y ve sus pagos pendientes y su historial. Solo ve los cobros hechos a ese correo.
+- **`/mis-pagos`**: el cliente entra solo con Google y ve sus pagos pendientes y su historial. Las cuentas que pueden entrar se escriben en cada cliente, desde `/cobros`; quitar una le cierra el paso. A los clientes creados antes de tener esa lista los identifica el correo de sus cobros, hasta que los edites.
 - **Cobro mensual**: cada día a las 8:00 a. m. (hora de Colombia) se crean y envían los cobros que tocan. El cliente tiene 5 días para pagar. No se debita automáticamente: cada mes el cliente paga desde el link.
 - **Confirmación**: un cobro queda pagado cuando la API de Wompi confirma la transacción, no por lo que diga el navegador. Si alguien paga dos veces, aparece en «Pagos por revisar»; la devolución se hace en Wompi.
 
@@ -17,7 +17,7 @@ El panel vive junto a los módulos de la familia, que exigen una cuenta autoriza
 1. **Firebase** ([consola](https://console.firebase.google.com/project/wakanda-815df)):
    - Pasa el proyecto al plan **Blaze**; Cloud Functions lo exige. Conviene crear una alerta de presupuesto.
    - *Firestore Database*: crea la base de datos en modo producción.
-   - *Authentication > Método de acceso*: activa **Google** y **Correo electrónico**, con la opción **Vínculo del correo electrónico**.
+   - *Authentication > Método de acceso*: activa **Google** y **Correo electrónico**, con la opción **Vínculo del correo electrónico** (la usa la familia; los clientes entran solo con Google).
    - *Configuración del proyecto > Tus apps*: si no hay una app web, crea una y vincúlala a Firebase Hosting.
 2. **Correo**: con Gmail, activa la verificación en dos pasos y crea una [contraseña de aplicación](https://myaccount.google.com/apppasswords). El valor de `SMTP_URL` es `smtps://TU_CORREO:CONTRASEÑA@smtp.gmail.com:465`, con la `@` de tu correo escrita como `%40` y la contraseña sin espacios.
 3. **Wompi** ([comercios.wompi.co](https://comercios.wompi.co)): en la sección de desarrolladores copia las llaves pública y privada, el secreto de integridad y el de eventos. Empieza con las de **prueba** (`pub_test_…`).

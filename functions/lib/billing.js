@@ -26,6 +26,13 @@ const email = (value) => {
   if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]+$/.test(clean)) throw invalid('El correo no es válido.')
   return clean
 }
+// Cuentas de Google con las que el cliente entra a ver sus pagos
+const accessList = (value) => {
+  if (!Array.isArray(value) || value.length > 20) throw invalid('Revisa los correos con acceso.')
+  return [...new Set(value.map(email))]
+}
+// A los clientes creados antes de esta lista los identifica el correo de sus cobros
+const accessOf = (customer) => customer.accessEmails || [customer.email]
 const amount = (value) => {
   if (!Number.isSafeInteger(value) || value <= 0 || value % 100 !== 0) {
     throw invalid('El valor debe ser un número entero de pesos mayor que cero.')
@@ -101,6 +108,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
 
   const saveCustomer = async ({ id, ...data }) => {
     const customer = { name: text(data.name, 'Nombre'), email: email(data.email) }
+    if (data.accessEmails !== undefined) customer.accessEmails = accessList(data.accessEmails)
     const same = await customers.where('email', '==', customer.email).get()
     if (same.docs.some((d) => d.id !== id)) throw conflict('Ya hay un cliente con ese correo.')
     if (!id) {
@@ -181,7 +189,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     ])
     const list = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     return {
-      customers: list(c),
+      customers: list(c).map((customer) => ({ ...customer, accessEmails: accessOf(customer) })),
       subscriptions: list(s),
       invoices: list(i),
       paymentsToReview: list(issues),
@@ -236,10 +244,20 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
 
   const getInvoice = async ({ token }) => publicInvoice((await findByToken(token)).data())
 
+  // Los cobros de los clientes que autorizaron esta cuenta, o null si ninguno lo hizo
   const myInvoices = async (userEmail) => {
-    const snap = await invoices.where('customerEmail', '==', userEmail.toLowerCase()).get()
-    return snap.docs
-      .map((d) => d.data())
+    const address = userEmail.toLowerCase()
+    const [listed, billed] = await Promise.all([
+      customers.where('accessEmails', 'array-contains', address).get(),
+      customers.where('email', '==', address).get(),
+    ])
+    const allowed = new Set(
+      [...listed.docs, ...billed.docs].filter((d) => accessOf(d.data()).includes(address)).map((d) => d.id)
+    )
+    if (allowed.size === 0) return null
+    const found = await Promise.all([...allowed].map((id) => invoices.where('customerId', '==', id).get()))
+    return found
+      .flatMap((snap) => snap.docs.map((d) => d.data()))
       .filter((i) => i.status !== 'void')
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map(publicInvoice)

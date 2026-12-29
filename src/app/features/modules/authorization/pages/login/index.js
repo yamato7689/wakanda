@@ -12,6 +12,7 @@ import Emblem from '../../../../../shared/components/emblem'
 import ThemeSwitcher from '../../../../../shared/components/theme-switcher'
 import { firebase } from '../../../../../shared/firebase'
 import { destinations } from '../../../../../shared/routes'
+import { isClientSite } from '../../../../../shared/site'
 
 const EMAIL_KEY = 'wakanda-login-email'
 
@@ -19,6 +20,9 @@ const errors = {
   'auth/invalid-action-code': 'Este enlace ya se usó o venció. Pide uno nuevo.',
   'auth/expired-action-code': 'Este enlace ya se usó o venció. Pide uno nuevo.',
   'auth/invalid-email': 'El correo no coincide con el del enlace.',
+  'auth/operation-not-allowed': 'Este modo de entrar no está activado. Avísale a quien administra la página.',
+  'auth/configuration-not-found': 'Este modo de entrar no está activado. Avísale a quien administra la página.',
+  'auth/unauthorized-domain': 'Esta dirección no está autorizada para iniciar sesión. Avísale a quien administra la página.',
   'auth/popup-blocked': 'Tu navegador bloqueó la ventana de Google. Permítela e inténtalo de nuevo.',
 }
 const cancelled = ['auth/popup-closed-by-user', 'auth/cancelled-popup-request']
@@ -39,11 +43,20 @@ const storeEmail = (email) => {
   }
 }
 
-// Acceso sin contraseña: con Google o con un enlace que llega al correo
+const googleProvider = () => {
+  const provider = new GoogleAuthProvider()
+  // Deja elegir la cuenta aunque ya haya una abierta en el navegador
+  provider.setCustomParameters({ prompt: 'select_account' })
+  return provider
+}
+
+// Acceso sin contraseña: los clientes entran solo con Google; la familia,
+// también con un enlace que llega al correo
 const Login = () => {
   const [params] = useSearchParams()
   const navigate = useNavigate()
-  const next = destinations.includes(params.get('next')) ? params.get('next') : '/mis-pagos'
+  const next = destinations.includes(params.get('next')) ? params.get('next') : isClientSite ? '/mis-pagos' : '/'
+  const google = isClientSite || next === '/mis-pagos'
   const [email, setEmail] = useState(storedEmail)
   const [fromLink, setFromLink] = useState(false)
   const [sent, setSent] = useState(false)
@@ -56,7 +69,7 @@ const Login = () => {
     firebase()
       .then(({ auth }) => {
         if (!active) return
-        setFromLink(isSignInWithEmailLink(auth, window.location.href))
+        setFromLink(!google && isSignInWithEmailLink(auth, window.location.href))
         stop = onAuthStateChanged(auth, (user) => user && navigate(next, { replace: true }))
       })
       .catch(() => active && setError('El inicio de sesión no está disponible en este momento.'))
@@ -64,7 +77,7 @@ const Login = () => {
       active = false
       stop()
     }
-  }, [navigate, next])
+  }, [navigate, next, google])
 
   const attempt = async (action) => {
     setBusy(true)
@@ -111,34 +124,36 @@ const Login = () => {
             <p className="mt-1 text-center text-sm text-vibranium-400">
               {fromLink
                 ? 'Confirma tu correo para entrar'
-                : next === '/mis-pagos'
-                ? 'Usa el correo donde recibes tus cobros'
+                : google
+                ? 'Usa la cuenta de Google que tiene acceso a tus pagos'
                 : 'Usa el correo que tiene acceso'}
             </p>
-            <form className="mt-8 space-y-4" onSubmit={submit}>
-              <label className="block">
-                <span className="label">Correo</span>
-                <input
-                  type="email"
-                  required
-                  autoComplete="email"
-                  className="input-dark mt-1.5"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </label>
-              <button type="submit" disabled={busy} className="btn-primary w-full disabled:opacity-50">
-                {fromLink ? 'Entrar' : 'Enviarme un enlace de acceso'}
-              </button>
-            </form>
             {!fromLink && (
               <button
-                className="btn-ghost mt-3 w-full border border-onyx-700"
+                className="btn-primary mt-8 w-full disabled:opacity-50"
                 disabled={busy}
-                onClick={() => attempt((auth) => signInWithPopup(auth, new GoogleAuthProvider()))}
+                onClick={() => attempt((auth) => signInWithPopup(auth, googleProvider()))}
               >
                 Entrar con Google
               </button>
+            )}
+            {!google && (
+              <form className="mt-8 space-y-4" onSubmit={submit}>
+                <label className="block">
+                  <span className="label">Correo</span>
+                  <input
+                    type="email"
+                    required
+                    autoComplete="email"
+                    className="input-dark mt-1.5"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </label>
+                <button type="submit" disabled={busy} className={`${fromLink ? 'btn-primary' : 'btn-ghost border border-onyx-700'} w-full disabled:opacity-50`}>
+                  {fromLink ? 'Entrar' : 'Enviarme un enlace de acceso'}
+                </button>
+              </form>
             )}
           </>
         )}
