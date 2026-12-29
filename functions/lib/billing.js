@@ -186,6 +186,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       invoices: list(i),
       paymentsToReview: list(issues),
       testMode: config().publicKey.startsWith('pub_test_'),
+      appUrl: config().appUrl,
     }
   }
 

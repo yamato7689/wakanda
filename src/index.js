@@ -4,9 +4,10 @@ import './index.css'
 import { store } from './app/store'
 import { Provider } from 'react-redux'
 import * as serviceWorker from './serviceWorker'
-import { BrowserRouter, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Navigate, Routes, Route } from 'react-router-dom'
 
 import { ThemeProvider } from './app/shared/theme'
+import { isClientSite } from './app/shared/site'
 import NotFound from './app/features/modules/common/pages/notFound'
 
 // Cada página se descarga solo cuando alguien la abre
@@ -20,6 +21,8 @@ const Billing = lazy(() => import('./app/features/modules/billing/pages/admin'))
 const Portal = lazy(() => import('./app/features/modules/billing/pages/portal'))
 const Pay = lazy(() => import('./app/features/modules/billing/pages/pay'))
 const PayResult = lazy(() => import('./app/features/modules/billing/pages/result'))
+
+document.title = isClientSite ? 'Pagos' : 'Wakanda · Plataforma familiar'
 
 const container = document.getElementById('root')
 const root = createRoot(container)
@@ -35,8 +38,8 @@ root.render(
               <Route path="/pagar/:token" element={<Pay />} />
               <Route path="/pago/resultado" element={<PayResult />} />
               <Route path="/mis-pagos" element={<Portal />} />
-              {/* Todo lo de aquí adentro exige una cuenta de la familia */}
-              <Route element={<FamilyArea />}>
+              {/* Todo lo de aquí adentro exige una cuenta de la familia; en el dominio de clientes no existe */}
+              <Route element={isClientSite ? <Navigate to="/mis-pagos" replace /> : <FamilyArea />}>
                 <Route path="/cobros" element={<Billing />} />
                 <Route path="/" element={<Home />} />
                 <Route path="/music/memorization" element={<MemorizationNotes />} />
