@@ -72,8 +72,13 @@ exports.confirmPayment = callable({ secrets: [WOMPI_PRIVATE_KEY] }, (data) =>
 exports.mySession = callable({}, async (_, auth) => {
   const email = verifiedEmail(auth)
   const admin = isAdmin(email)
-  const [invoices, isFamily] = await Promise.all([billing.myInvoices(email), admin || family.has(email)])
-  return { email, admin, family: isFamily, invoices }
+  // Los clientes entran solo con Google; el enlace por correo es para la familia
+  const google = auth.token.firebase?.sign_in_provider === 'google.com'
+  const [invoices, isFamily] = await Promise.all([
+    google ? billing.myInvoices(email) : null,
+    admin || family.has(email),
+  ])
+  return { email, admin, family: isFamily, google, customer: invoices !== null, invoices: invoices || [] }
 })
 
 // ---- Administración ----

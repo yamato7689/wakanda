@@ -6,12 +6,16 @@ import { formatDate, formatMoney, today } from '../../format'
 
 const admin = (action, data) => call('billingAdmin', { action, data })
 
-const Field = ({ label, ...props }) => (
+const Field = ({ label, hint, ...props }) => (
   <label className="block">
     <span className="label">{label}</span>
     <input type="text" required className="input-dark mt-1.5" {...props} />
+    {hint && <span className="mt-1.5 block text-xs text-vibranium-400">{hint}</span>}
   </label>
 )
+
+// «a@x.co, b@x.co» → ['a@x.co', 'b@x.co']
+const splitEmails = (value) => value.split(/[\s,;]+/).filter(Boolean)
 
 const CustomerSelect = ({ customers }) => (
   <label className="block">
@@ -150,13 +154,24 @@ const Panel = () => {
           title={editing ? 'Editar cliente' : 'Nuevo cliente'}
           submit={editing ? 'Guardar cambios' : 'Agregar cliente'}
           onSubmit={async (v) => {
-            const ok = await run('saveCustomer', { ...v, id: editing?.id }, 'Cliente guardado.')
+            const ok = await run(
+              'saveCustomer',
+              { ...v, accessEmails: splitEmails(v.accessEmails), id: editing?.id },
+              'Cliente guardado.'
+            )
             if (ok) setEditing(null)
             return ok
           }}
         >
           <Field label="Nombre" name="name" maxLength={120} defaultValue={editing?.name} />
-          <Field label="Correo" name="email" type="email" defaultValue={editing?.email} />
+          <Field label="Correo para los cobros" name="email" type="email" defaultValue={editing?.email} />
+          <Field
+            label="Cuentas de Google que pueden entrar"
+            name="accessEmails"
+            required={false}
+            defaultValue={editing?.accessEmails?.join(', ')}
+            hint="Separa varias con coma. Sin ninguna, el cliente solo paga desde el link del correo."
+          />
           {editing && (
             <button type="button" className="btn-ghost" onClick={() => setEditing(null)}>
               Cancelar
@@ -249,7 +264,15 @@ const Panel = () => {
 
       <List title="Clientes" empty="Agrega tu primer cliente para empezar a cobrar.">
         {data.customers.map((c) => (
-          <Row key={c.id} title={c.name} detail={c.email}>
+          <Row
+            key={c.id}
+            title={c.name}
+            detail={
+              c.accessEmails?.length > 0
+                ? `Cobros a ${c.email} · Entran con Google: ${c.accessEmails.join(', ')}`
+                : `Cobros a ${c.email} · Nadie entra con Google`
+            }
+          >
             <button
               className="btn-ghost px-2"
               onClick={() => {

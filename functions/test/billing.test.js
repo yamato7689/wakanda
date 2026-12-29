@@ -42,7 +42,23 @@ it('envía el link por correo y el cliente ve su cobro', async ({ world, billing
   assert.equal(world.mails[0].to, 'pagos@calicafe.co')
   assert.match(world.mails[0].text, new RegExp(`https://x.co/pagar/${invoice.payToken}`))
   assert.equal((await billing.myInvoices('PAGOS@calicafe.co')).length, 1)
-  assert.equal((await billing.myInvoices('otro@x.co')).length, 0)
+  assert.equal(await billing.myInvoices('otro@x.co'), null)
+})
+
+it('solo las cuentas autorizadas ven los cobros del cliente', async ({ billing, customerId, charge }) => {
+  await charge()
+  const save = (accessEmails) =>
+    billing.saveCustomer({ id: customerId, name: 'Cali Café', email: 'pagos@calicafe.co', accessEmails })
+
+  await save([' Dueno@Gmail.com', 'dueno@gmail.com', 'conta@gmail.com'])
+  assert.deepEqual((await billing.overview()).customers[0].accessEmails, ['dueno@gmail.com', 'conta@gmail.com'])
+  assert.equal((await billing.myInvoices('dueno@gmail.com')).length, 1)
+  assert.equal((await billing.myInvoices('conta@gmail.com')).length, 1)
+  assert.equal(await billing.myInvoices('pagos@calicafe.co'), null)
+
+  await save([])
+  assert.equal(await billing.myInvoices('dueno@gmail.com'), null)
+  await assert.rejects(save(['sin-arroba']), /correo no es válido/)
 })
 
 it('marca el cobro pagado una sola vez aunque el aviso se repita o llegue tarde', async ({ invoices, charge, checkout, tx, billing }) => {

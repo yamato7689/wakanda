@@ -15,10 +15,36 @@ const Portal = () => {
       Salir
     </button>
   )
+  const panelLink = session.admin && !isClientSite && (
+    <Link to="/cobros" className="btn-ghost mt-10">
+      Ir al panel de cobros
+    </Link>
+  )
   if (session.status !== 'in') {
     return (
       <ClientLayout wide actions={logout}>
         <p className="text-center text-vibranium-400">{session.message || 'Cargando…'}</p>
+      </ClientLayout>
+    )
+  }
+
+  // Con las funciones anteriores a este cambio, `customer` no viene
+  if (session.customer === false) {
+    return (
+      <ClientLayout actions={logout}>
+        <div className="text-center">
+          <h1 className="text-xl font-semibold tracking-tight text-vibranium-100">
+            {session.google ? 'Esta cuenta no tiene acceso a pagos' : 'Entra con Google para ver tus pagos'}
+          </h1>
+          <p className="mt-2 text-vibranium-400">
+            Entraste como {session.email}.
+            {session.google && ' Usa la cuenta autorizada o pide que autoricen esta.'}
+          </p>
+          <button className="btn-primary mt-6" onClick={session.logout}>
+            {session.google ? 'Entrar con otra cuenta' : 'Entrar con Google'}
+          </button>
+          {panelLink}
+        </div>
       </ClientLayout>
     )
   }
@@ -62,11 +88,7 @@ const Portal = () => {
         </>
       )}
 
-      {session.admin && !isClientSite && (
-        <Link to="/cobros" className="btn-ghost mt-10">
-          Ir al panel de cobros
-        </Link>
-      )}
+      {panelLink}
     </ClientLayout>
   )
 }
