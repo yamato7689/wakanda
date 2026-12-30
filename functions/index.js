@@ -15,7 +15,7 @@ setGlobalOptions({ region: 'us-central1', maxInstances: 5 })
 const WOMPI_PUBLIC_KEY = defineString('WOMPI_PUBLIC_KEY', { description: 'Llave pública de Wompi (pub_test_… o pub_prod_…)' })
 const ADMIN_EMAILS = defineString('ADMIN_EMAILS', { description: 'Correos que administran los cobros, separados por coma' })
 const MAIL_FROM = defineString('MAIL_FROM', { description: 'Remitente de los correos, por ejemplo: Tu Nombre <tu@correo.com>' })
-const APP_URL = defineString('APP_URL', { default: 'https://wakanda-815df.web.app', description: 'Dirección que ven los clientes, por ejemplo: https://pagos.tudominio.com' })
+const APP_URL = defineString('APP_URL', { default: 'https://payments.jonnathan.dev', description: 'Dirección que ven los clientes en los correos y al volver de Wompi' })
 
 const WOMPI_PRIVATE_KEY = defineSecret('WOMPI_PRIVATE_KEY')
 const WOMPI_INTEGRITY_SECRET = defineSecret('WOMPI_INTEGRITY_SECRET')
