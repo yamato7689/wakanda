@@ -19,6 +19,13 @@ test('todos los vínculos usan la dirección configurada', () => {
   assert.match(text, /https:\/\/x\.co\/pagar\/abc123/)
 })
 
+test('detalla los consumos solo cuando los hay', () => {
+  const { html, text } = invoiceEmail({ ...invoice, items: [{ concept: 'Google <Cloud>', amountInCents: 3000000 }] }, 'https://x.co')
+  assert.match(text, /- Uso mensual & soporte: \$\s50\.000\n- Google <Cloud>: \$\s30\.000/)
+  assert.ok(html.includes('Google &#60;Cloud&#62;'))
+  assert.ok(!invoiceEmail(invoice, 'https://x.co').text.includes('\n- '))
+})
+
 test('escapa los datos del cliente', () => {
   const { html } = invoiceEmail(invoice, 'https://x.co')
   assert.ok(!html.includes('<b>Cali</b>'))

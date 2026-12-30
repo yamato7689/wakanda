@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { call } from '../../../../../shared/firebase'
 import Amount from '../../components/amount'
+import Breakdown from '../../components/breakdown'
 import ClientLayout from '../../components/client-layout'
 import DocumentLink from '../../components/document-link'
 import HowItWorks from '../../components/how-it-works'
@@ -75,6 +76,7 @@ const Pay = () => {
       <div className="mt-5">
         <Detail invoice={invoice} />
       </div>
+      <Breakdown lines={invoice.lines} className="mt-8 sm:max-w-sm" />
       {pending && <PayButton invoice={invoice} className="mt-8 sm:max-w-sm" />}
       <DocumentLink invoice={invoice} className="mt-6" />
       <div className="mt-8 space-y-2 text-[15px] text-vibranium-300">

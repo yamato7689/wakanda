@@ -1,6 +1,7 @@
 import { Link, Navigate, useLocation } from 'react-router-dom'
 import { SessionProvider, useSession } from '../../../../../shared/session'
 import Amount from '../../components/amount'
+import Breakdown from '../../components/breakdown'
 import ClientLayout from '../../components/client-layout'
 import DocumentButton from '../../components/document-button'
 import PayButton from '../../components/pay-button'
@@ -108,6 +109,7 @@ const Portal = () => {
               </span>
               , el {formatLongDate(i.dueDate)}
             </p>
+            <Breakdown lines={i.lines} className="mt-6 sm:max-w-sm" />
             <PayButton invoice={i} className="mt-6 sm:max-w-sm" />
             <DocumentButton invoice={i} className="mt-4" />
           </li>

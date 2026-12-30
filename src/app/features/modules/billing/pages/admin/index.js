@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { call } from '../../../../../shared/firebase'
 import { useSession } from '../../../../../shared/session'
 import Amount from '../../components/amount'
+import ChargeFields, { readItems } from '../../components/charge-fields'
 import Status from '../../components/status'
 import { downloadAsAdmin } from '../../download'
-import { formatDate, formatMoney, isLate, today } from '../../format'
+import { addDays, formatDate, formatMoney, isLate, today } from '../../format'
 
 const admin = (action, data) => call('billingAdmin', { action, data })
 
@@ -16,10 +17,10 @@ const Field = ({ label, hint, ...props }) => (
   </label>
 )
 
-const Detail = () => (
+const Detail = ({ defaultValue }) => (
   <label className="block sm:col-span-2">
     <span className="label">Detalle (opcional)</span>
-    <textarea name="detail" rows={3} maxLength={1000} className="input mt-2" />
+    <textarea name="detail" rows={3} maxLength={1000} className="input mt-2" defaultValue={defaultValue} />
     <span className="mt-1.5 block text-xs text-vibranium-400">
       Lo que incluye el cobro, una cosa por línea. Sale en la cuenta de cobro.
     </span>
@@ -28,6 +29,8 @@ const Detail = () => (
 
 // «a@x.co, b@x.co» → ['a@x.co', 'b@x.co']
 const splitEmails = (value) => value.split(/[\s,;]+/).filter(Boolean)
+// «Google Cloud, Dominio» → ['Google Cloud', 'Dominio']
+const splitNames = (value = '') => value.split(',').map((name) => name.trim()).filter(Boolean)
 
 const CustomerSelect = ({ customers }) => (
   <label className="block">
@@ -45,13 +48,16 @@ const CustomerSelect = ({ customers }) => (
   </label>
 )
 
-// Formulario que se envía a una acción
-const ActionForm = ({ title, submit, onSubmit, onCancel, children }) => {
+// Formulario que se envía a una acción. `secondary` agrega un segundo botón que
+// guarda aunque falten campos; onSubmit lo distingue con values.partial.
+const ActionForm = ({ title, intro, submit, secondary, onSubmit, onCancel, children }) => {
   const [busy, setBusy] = useState(false)
   const send = async (e) => {
     e.preventDefault()
     const form = e.currentTarget
-    const values = Object.fromEntries(new FormData(form))
+    const formData = new FormData(form)
+    const values = { ...Object.fromEntries(formData), items: readItems(formData) }
+    values.partial = e.nativeEvent.submitter?.value === 'partial'
     if (values.pesos) values.amountInCents = Number(values.pesos) * 100
     setBusy(true)
     // Si sale bien, el formulario se cierra
@@ -60,11 +66,23 @@ const ActionForm = ({ title, submit, onSubmit, onCancel, children }) => {
   return (
     <form onSubmit={send} className="mt-10 max-w-3xl rounded-lg bg-onyx-900 p-5 sm:p-8">
       <h2 className="heading">{title}</h2>
+      {intro && <p className="mt-2 text-sm text-vibranium-300">{intro}</p>}
       <div className="mt-6 grid items-start gap-5 sm:grid-cols-2">{children}</div>
       <div className="mt-8 flex flex-wrap gap-2">
         <button type="submit" disabled={busy} className="btn-primary h-12 px-6 text-base disabled:opacity-60">
           {busy ? 'Guardando…' : submit}
         </button>
+        {secondary && (
+          <button
+            type="submit"
+            value="partial"
+            formNoValidate
+            disabled={busy}
+            className="btn-ghost h-12 border border-onyx-600 text-base text-vibranium-100 disabled:opacity-60"
+          >
+            {secondary}
+          </button>
+        )}
         <button type="button" className="btn-ghost h-12 text-base" onClick={onCancel}>
           Cancelar
         </button>
@@ -94,12 +112,14 @@ const List = ({ title, empty, children }) => (
   </section>
 )
 
+const fixedInCents = ({ amountInCents, items = [] }) => items.reduce((left, i) => left - i.amountInCents, amountInCents)
+
 const Panel = () => {
   const [data, setData] = useState(null)
   const [notice, setNotice] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(null) // 'invoice' | 'subscription' | 'customer' | 'issuer'
+  const [form, setForm] = useState(null) // 'invoice' | 'subscription' | 'customer' | 'issuer' | 'review'
   const [downloading, setDownloading] = useState(null)
 
   const refresh = useCallback(async () => setData(await admin('overview')), [])
@@ -163,6 +183,7 @@ const Panel = () => {
 
   const customerName = (id) => data.customers.find((c) => c.id === id)?.name || 'Cliente'
 
+  const drafts = data.invoices.filter((i) => i.status === 'draft')
   const pending = data.invoices.filter((i) => i.status === 'pending')
   const late = pending.filter((i) => isLate(i.dueDate)).length
   const closeForm = () => {
@@ -174,6 +195,25 @@ const Panel = () => {
     setNotice(null)
     setForm(name)
   }
+  const edit = (name, item) => {
+    openForm(name)
+    setEditing(item)
+    document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' })
+  }
+  // Anular o descartar pide un segundo clic
+  const voidButton = (invoice, label, done) => (
+    <button
+      className="btn-ghost px-2"
+      onBlur={() => setVoiding(null)}
+      onClick={() => {
+        if (voiding !== invoice.id) return setVoiding(invoice.id)
+        setVoiding(null)
+        return run('voidInvoice', { id: invoice.id }, done)
+      }}
+    >
+      {voiding === invoice.id ? '¿Seguro?' : label}
+    </button>
+  )
 
   return (
     <>
@@ -281,14 +321,35 @@ const Panel = () => {
           title="Nuevo cobro mensual"
           submit="Programar cobro mensual"
           onCancel={closeForm}
+          intro={
+            data.itemized &&
+            'Cada mes el cobro queda por revisar: agregas los consumos, lo apruebas y solo entonces le llega al cliente.'
+          }
           onSubmit={(v) =>
-            run('createSubscription', v, `Listo. El primer cobro sale el ${formatDate(v.firstBillingDate)}.`)
+            run(
+              'createSubscription',
+              { ...v, consumptions: splitNames(v.consumptions) },
+              data.itemized
+                ? `Listo. El ${formatDate(v.firstBillingDate)} queda por revisar el primer cobro.`
+                : `Listo. El primer cobro sale el ${formatDate(v.firstBillingDate)}.`
+            )
           }
         >
           <CustomerSelect customers={data.customers} />
           <Field label="Servicio" name="concept" maxLength={120} placeholder="Uso mensual de la app" />
-          <Field label="Valor mensual (COP)" name="pesos" type="number" min="1" step="1" />
+          <Field label="Valor fijo mensual (COP)" name="pesos" type="number" min="1" step="1" />
           <Field label="Primer cobro" name="firstBillingDate" type="date" min={today()} />
+          {data.itemized && (
+            <div className="sm:col-span-2">
+              <Field
+                label="Consumos que cambian cada mes (opcional)"
+                name="consumptions"
+                required={false}
+                placeholder="Google Cloud, Dominio"
+                hint="Solo los nombres, separados por coma. El valor lo escribes al revisar cada cobro."
+              />
+            </div>
+          )}
           <Detail />
         </ActionForm>
       )}
@@ -301,10 +362,59 @@ const Panel = () => {
         >
           <CustomerSelect customers={data.customers} />
           <Field label="Concepto" name="concept" maxLength={120} />
-          <Field label="Valor (COP)" name="pesos" type="number" min="1" step="1" />
-          <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
+          {data.itemized ? (
+            <ChargeFields label="Valor fijo (COP)">
+              <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
+            </ChargeFields>
+          ) : (
+            <>
+              <Field label="Valor (COP)" name="pesos" type="number" min="1" step="1" />
+              <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
+            </>
+          )}
           <Detail />
         </ActionForm>
+      )}
+      {form === 'review' && (
+        <ActionForm
+          key={editing.id}
+          title={`Revisar cobro: ${editing.customerName}`}
+          intro={`${editing.concept}. Al aprobarlo se envía a ${editing.customerEmail}.`}
+          submit="Aprobar y enviar por correo"
+          secondary="Guardar sin enviar"
+          onCancel={closeForm}
+          onSubmit={({ partial, ...v }) =>
+            run(
+              'reviewInvoice',
+              { ...v, id: editing.id, send: !partial },
+              partial ? 'Cambios guardados. El cobro sigue por revisar.' : 'Cobro aprobado y enviado por correo.'
+            )
+          }
+        >
+          <ChargeFields label="Valor fijo (COP)" pesos={fixedInCents(editing) / 100} items={editing.items}>
+            <Field label="Fecha límite" name="dueDate" type="date" min={today()} defaultValue={addDays(today(), 5)} />
+          </ChargeFields>
+          <Detail defaultValue={editing.detail} />
+        </ActionForm>
+      )}
+      {drafts.length > 0 && (
+        <List title="Cobros por revisar">
+          {drafts.map((i) => (
+            <Row
+              key={i.id}
+              title={`${i.customerName} · ${i.concept}`}
+              detail={`Cobro del ${formatDate(i.billingDate)}. El cliente todavía no lo ve.`}
+            >
+              <span className="text-vibranium-200">{formatMoney(i.amountInCents)}</span>
+              <span className="flex">
+                <button className="btn-primary" onClick={() => edit('review', i)}>
+                  Revisar
+                </button>
+                {voidButton(i, 'Descartar', 'Cobro descartado. No se envió al cliente.')}
+              </span>
+            </Row>
+          ))}
+        </List>
       )}
       {data.paymentsToReview.length > 0 && (
         <List title="Pagos por revisar">
@@ -321,7 +431,7 @@ const Panel = () => {
       )}
 
       <List title="Todos los cobros" empty="Todavía no hay cobros.">
-        {data.invoices.map((i) => (
+        {data.invoices.filter((i) => i.status !== 'draft').map((i) => (
           <Row
             key={i.id}
             title={`${i.customerName} · ${i.concept}`}
@@ -346,17 +456,7 @@ const Panel = () => {
                 <button className="btn-ghost px-2" onClick={() => run('sendInvoice', { id: i.id }, 'Correo enviado.')}>
                   Reenviar
                 </button>
-                <button
-                  className="btn-ghost px-2"
-                  onBlur={() => setVoiding(null)}
-                  onClick={() => {
-                    if (voiding !== i.id) return setVoiding(i.id)
-                    setVoiding(null)
-                    return run('voidInvoice', { id: i.id }, 'Cobro anulado.')
-                  }}
-                >
-                  {voiding === i.id ? '¿Seguro?' : 'Anular'}
-                </button>
+                {voidButton(i, 'Anular', 'Cobro anulado.')}
               </span>
             )}
           </Row>
@@ -368,7 +468,10 @@ const Panel = () => {
           <Row
             key={s.id}
             title={`${customerName(s.customerId)} · ${s.concept}`}
-            detail={s.active ? `Próximo cobro: ${formatDate(s.nextBillingDate)}` : 'En pausa'}
+            detail={[
+              s.active ? `Próximo cobro: ${formatDate(s.nextBillingDate)}` : 'En pausa',
+              s.consumptions?.length > 0 && `Más consumos: ${s.consumptions.join(', ')}`,
+            ].filter(Boolean).join(' · ')}
           >
             <span className="text-vibranium-200">{formatMoney(s.amountInCents)}</span>
             <button
@@ -400,11 +503,7 @@ const Panel = () => {
           >
             <button
               className="btn-ghost px-2"
-              onClick={() => {
-                openForm('customer')
-                setEditing(c)
-                document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' })
-              }}
+              onClick={() => edit('customer', c)}
             >
               Editar
             </button>

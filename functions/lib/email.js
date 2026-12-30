@@ -1,5 +1,6 @@
 const path = require('node:path')
 const nodemailer = require('nodemailer')
+const { invoiceLines } = require('./lines')
 
 const escapeHtml = (text) =>
   String(text).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
@@ -44,8 +45,15 @@ const TRACK = table('width="100%"', `<tr>
 <td width="20" align="right">${table('align="right"', `<tr><td width="12" height="12" bgcolor="${DOT}" style="width:12px;height:12px;border-radius:6px;font-size:0;line-height:0">&nbsp;</td></tr>`)}</td>
 </tr>`)
 
+// Qué suma el valor. Solo sale si el cobro lleva consumos además del fijo.
+const breakdown = (lines) =>
+  table('width="100%" style="margin:0 0 28px"', lines.map(({ concept, amount }) => `<tr>
+<td style="padding:10px 12px 10px 0;border-top:1px solid ${MIST};${FONT};font-size:15px;line-height:22px;color:${INK};word-break:break-word">${escapeHtml(concept)}</td>
+<td align="right" valign="top" style="padding:10px 0;border-top:1px solid ${MIST};${FONT};font-size:15px;line-height:22px;color:${INK};white-space:nowrap">${escapeHtml(amount)}</td>
+</tr>`).join(''))
+
 // Tablas y estilos en línea: es lo único que respetan todos los clientes de correo
-const invoiceHtml = ({ name, concept, amount, due, link, portal }) => `<!doctype html>
+const invoiceHtml = ({ name, concept, amount, lines, due, link, portal }) => `<!doctype html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
@@ -70,6 +78,7 @@ ${table('', `<tr>
 <p style="margin:4px 0 20px;font-size:${amount.length > 11 ? 34 : 46}px;line-height:54px;font-weight:500;letter-spacing:-1px;white-space:nowrap">${amount}</p>
 ${TRACK}
 <p style="margin:14px 0 28px;color:${MUTED}">Fecha límite: <strong style="font-weight:600;color:${INK}">${due}</strong></p>
+${lines.length ? breakdown(lines) : ''}
 ${table('width="100%"', `<tr><td align="center" bgcolor="${INK}" style="border-radius:8px"><a href="${link}" style="display:block;padding:15px 24px;${FONT};font-size:16px;line-height:24px;font-weight:600;color:#FFFFFF;text-decoration:none">Pagar ${amount}</a></td></tr>`)}
 <p style="margin:16px 0 0;font-size:14px;line-height:21px;color:${MUTED}">El pago se hace en Wompi, la pasarela de pagos de Bancolombia.</p>
 </td></tr>
@@ -86,6 +95,9 @@ const invoiceEmail = (invoice, appUrl) => {
   const portal = `${appUrl}/mis-pagos`
   const amount = formatMoney(invoice.amountInCents)
   const due = formatDate(invoice.dueDate)
+  const lines = invoice.items?.length
+    ? invoiceLines(invoice).map((line) => ({ concept: line.concept, amount: formatMoney(line.amountInCents) }))
+    : []
   return {
     to: invoice.customerEmail,
     subject: `Tienes un pago pendiente: ${invoice.concept}`.replace(/[\r\n]+/g, ' '),
@@ -94,7 +106,7 @@ const invoiceEmail = (invoice, appUrl) => {
 Tienes un pago pendiente.
 
 Concepto: ${invoice.concept}
-Valor: ${amount}
+Valor: ${amount}${lines.map((line) => `\n- ${line.concept}: ${line.amount}`).join('')}
 Fecha límite: ${due}
 
 Paga aquí: ${link}
@@ -106,11 +118,32 @@ Ver todos mis pagos con tu cuenta de Google autorizada: ${portal}`,
       name: escapeHtml(invoice.customerName),
       concept: escapeHtml(invoice.concept),
       amount: escapeHtml(amount),
+      lines,
       due: escapeHtml(due),
       link: escapeHtml(link),
       portal: escapeHtml(portal),
     }),
     attachments: [LOGO],
+  }
+}
+
+// Aviso para quien administra: sin su aprobación, estos cobros no salen
+const reviewEmail = (drafts, to, appUrl) => {
+  const one = drafts.length === 1
+  const title = one ? 'Tienes un cobro por revisar' : `Tienes ${drafts.length} cobros por revisar`
+  const link = `${appUrl}/cobros`
+  const rows = drafts.map((d) => `${d.customerName}: ${d.concept}`)
+  const why = `Agrega los consumos del mes y ${one ? 'apruébalo' : 'apruébalos'}. Hasta entonces, el cliente no recibe nada.`
+  return {
+    to,
+    subject: title,
+    text: `${title}\n\n${rows.map((row) => `- ${row}`).join('\n')}\n\n${why}\n${link}`,
+    html: `<div style="${FONT};font-size:16px;line-height:24px;color:${INK}">
+<p style="font-size:20px;line-height:28px;font-weight:600">${title}</p>
+<ul>${rows.map((row) => `<li>${escapeHtml(row)}</li>`).join('')}</ul>
+<p>${why}</p>
+<p><a href="${escapeHtml(link)}" style="color:${INK};font-weight:600">Revisar en Cobros</a></p>
+</div>`,
   }
 }
 
@@ -122,4 +155,4 @@ const createMailer = ({ smtpUrl, from }) => {
   return (message) => transport.sendMail({ from: sender(from), ...message })
 }
 
-module.exports = { invoiceEmail, sender, createMailer, formatMoney, formatDate }
+module.exports = { invoiceEmail, reviewEmail, sender, createMailer, formatMoney, formatDate }

@@ -41,5 +41,6 @@ test('un cobro normal cabe en una hoja, pendiente o pagado', async () => {
   }
   assert.equal(await pages({}), 1)
   assert.equal(await pages({ status: 'paid', paidAt: '2027-01-02T15:00:00Z' }), 1)
+  assert.equal(await pages({ items: [{ concept: 'Google Cloud', amountInCents: 3540000 }, { concept: 'Dominio', amountInCents: 500000 }] }), 1)
   assert.equal(await pages({ detail: 'línea\n'.repeat(30) }), 2)
 })

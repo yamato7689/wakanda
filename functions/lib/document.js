@@ -3,6 +3,7 @@ const PDFDocument = require('pdfkit')
 const { formatMoney, formatDate } = require('./email')
 const { today } = require('./dates')
 const { pesosInWords } = require('./words')
+const { invoiceLines } = require('./lines')
 
 // Los colores del icono, los mismos de las páginas de clientes (src/index.css)
 const INK = '#0B0D11'
@@ -53,7 +54,8 @@ const documentFilename = ({ number, customer }) =>
 const invoiceDocument = ({ number, issuer, customer, invoice, payUrl }) => {
   const paid = invoice.status === 'paid'
   const amount = formatMoney(invoice.amountInCents)
-  const issued = formatDate(today(new Date(invoice.createdAt)))
+  const [fixed, ...items] = invoiceLines(invoice)
+  const issued = formatDate(today(new Date(invoice.issuedAt || invoice.createdAt)))
 
   const doc = new PDFDocument({
     size: 'LETTER',
@@ -129,11 +131,17 @@ const invoiceDocument = ({ number, issuer, customer, invoice, payUrl }) => {
   y += 18
   rule(y)
   y += 12
-  money(amount, y, { size: 11 })
+  money(formatMoney(fixed.amountInCents), y, { size: 11 })
   y = write(invoice.concept, MARGIN, y, { font: 'Medium', size: 11, color: INK, width: conceptWidth })
   for (const line of (invoice.detail || '').split('\n').filter(Boolean)) {
     y = fit(y + 3, height(line, { width: conceptWidth }))
     y = write(line, MARGIN, y, { width: conceptWidth })
+  }
+  for (const item of items) {
+    const style = { font: 'Medium', size: 11, width: conceptWidth }
+    y = fit(y + 9, height(item.concept, style))
+    money(formatMoney(item.amountInCents), y, { size: 11 })
+    y = write(item.concept, MARGIN, y, { ...style, color: INK })
   }
   y = fit(y + 12, 40)
   rule(y)
@@ -147,13 +155,16 @@ const invoiceDocument = ({ number, issuer, customer, invoice, payUrl }) => {
   const words = pesosInWords(invoice.amountInCents / 100)
   const statement = `${withId(customer)} ${paid ? 'pagó' : 'debe'} a ${withId(issuer)} la suma de ${
     words ? `${words} m/cte (${amount})` : amount
-  } por concepto de: ${invoice.concept}.`
+  } por concepto de: ${invoice.concept}${items.length ? ', con los consumos detallados arriba' : ''}.`
   y = fit(y, height(statement))
   y = write(statement, MARGIN, y) + 18
 
-  // Espacio para firmar a mano si el cliente lo pide
-  y = fit(y + 28, 36)
-  doc.moveTo(MARGIN, y).lineTo(MARGIN + 200, y).lineWidth(0.75).stroke(MUTED)
+  // Espacio para firmar a mano si el cliente lo pide. Se angosta un poco antes
+  // que pasar a otra hoja.
+  const signWidth = 200
+  y = fit(Math.max(y + 10, Math.min(y + 28, BOTTOM - 36)), 36)
+  const signTop = y
+  doc.moveTo(MARGIN, y).lineTo(MARGIN + signWidth, y).lineWidth(0.75).stroke(MUTED)
   y = write(issuer.name, MARGIN, y + 6, { font: 'Medium', color: INK })
   y = write(issuer.document, MARGIN, y, { size: 9, color: MUTED }) + 12
 
@@ -165,10 +176,16 @@ const invoiceDocument = ({ number, issuer, customer, invoice, payUrl }) => {
   ].filter(Boolean).join('\n')
   if (foot) {
     const footHeight = height(foot, { size: 9 })
-    y = fit(y, footHeight + 12)
-    y = Math.max(y, BOTTOM - footHeight - 12)
-    rule(y, MIST)
-    write(foot, MARGIN, y + 12, { size: 9, color: MUTED })
+    // Si debajo de la firma no cabe, va a su lado
+    const side = { size: 8, width: WIDTH - signWidth - 28 }
+    if (y + footHeight + 12 > BOTTOM && signTop + height(foot, side) <= 792 - 24) {
+      write(foot, MARGIN + signWidth + 28, signTop, { ...side, color: MUTED })
+    } else {
+      y = fit(y, footHeight + 12)
+      y = Math.max(y, BOTTOM - footHeight - 12)
+      rule(y, MIST)
+      write(foot, MARGIN, y + 12, { size: 9, color: MUTED })
+    }
   }
 
   return new Promise((resolve, reject) => {
