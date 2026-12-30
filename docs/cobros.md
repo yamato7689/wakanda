@@ -49,6 +49,10 @@ firebase deploy --only functions
 
 Anula antes los cobros de prueba que sigan pendientes.
 
+## Correos
+
+El diseño está en `functions/lib/email.js` y el logo que llevan adjunto, en `functions/assets/logo.png` (copia de `public/logo192.png`). El remitente sale como «Pagos a Jonnathan»; para usar otro nombre, escribe `MAIL_FROM` con el formato `Nombre <correo>`. Los cambios se ven al publicar las funciones.
+
 ## Dominio para los clientes
 
 Los clientes entran por `https://payments.jonnathan.dev`, que les muestra solo sus pagos. Es la misma página de Firebase Hosting: quien administra y la familia llegan a sus módulos por cualquier dirección. La de la familia es `https://wakanda.jonnathan.dev`, donde el inicio de sesión no menciona pagos (el enlace por correo se ofrece ahí y en `https://wakanda-815df.web.app`), y los links de pago enviados con esa dirección siguen funcionando.
@@ -59,7 +63,7 @@ Los clientes entran por `https://payments.jonnathan.dev`, que les muestra solo s
 4. Espera a que `https://payments.jonnathan.dev` abra sin avisos de seguridad. El certificado puede tardar hasta 24 horas.
 5. **Links nuevos**: en `functions/.env.wakanda-815df` deja `APP_URL=https://payments.jonnathan.dev` y publica con `firebase deploy --only functions`. Hazlo al final: desde ese momento los correos y el regreso desde Wompi usan esa dirección.
 
-Para usar otro nombre se repiten estos pasos; el código no lo menciona. Cualquier dominio que no sea de Firebase ni empiece por `wakanda.` se trata como sitio de clientes (`src/app/shared/site.js`).
+Para usar otro nombre se repiten estos pasos; en el código solo aparece como valor por defecto de `APP_URL` (`functions/index.js`). Cualquier dominio que no sea de Firebase ni empiece por `wakanda.` se trata como sitio de clientes (`src/app/shared/site.js`).
 
 ## Pruebas
 
