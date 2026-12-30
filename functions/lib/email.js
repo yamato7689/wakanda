@@ -122,4 +122,4 @@ const createMailer = ({ smtpUrl, from }) => {
   return (message) => transport.sendMail({ from: sender(from), ...message })
 }
 
-module.exports = { invoiceEmail, sender, createMailer }
+module.exports = { invoiceEmail, sender, createMailer, formatMoney, formatDate }

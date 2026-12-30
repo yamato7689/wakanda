@@ -63,6 +63,7 @@ const callable = (options, handler) =>
 
 // ---- Clientes ----
 exports.getInvoice = callable({}, (data) => billing.getInvoice(data))
+exports.getDocument = callable({}, (data) => billing.getDocument(data))
 exports.createCheckout = callable({ secrets: [WOMPI_PRIVATE_KEY, WOMPI_INTEGRITY_SECRET] }, (data) =>
   billing.createCheckout(data)
 )
@@ -90,6 +91,8 @@ const actions = {
   createInvoice: billing.createInvoice,
   sendInvoice: (data) => billing.sendInvoice(data.id),
   voidInvoice: billing.voidInvoice,
+  saveIssuer: billing.saveIssuer,
+  invoiceDocument: billing.invoiceDocument,
 }
 exports.billingAdmin = callable({ secrets: [SMTP_URL] }, ({ action, data }, auth) => {
   if (!isAdmin(verifiedEmail(auth))) throw new HttpsError('permission-denied', 'No tienes acceso a los cobros.')

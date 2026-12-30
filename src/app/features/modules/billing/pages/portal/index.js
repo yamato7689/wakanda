@@ -2,6 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom'
 import { SessionProvider, useSession } from '../../../../../shared/session'
 import Amount from '../../components/amount'
 import ClientLayout from '../../components/client-layout'
+import DocumentButton from '../../components/document-button'
 import PayButton from '../../components/pay-button'
 import Track from '../../components/track'
 import { dueIn, formatLongDate, formatMoment, formatMoney, isLate } from '../../format'
@@ -68,6 +69,7 @@ const Portal = () => {
             <div className="min-w-0 flex-1">
               <p className="text-vibranium-200">{i.concept}</p>
               <p className="mt-0.5 text-sm text-vibranium-400">{formatMoment(i.paidAt)}</p>
+              <DocumentButton invoice={i} label="Cuenta de cobro" className="mt-1" />
             </div>
             <span className="text-vibranium-200">{formatMoney(i.amountInCents)}</span>
           </li>
@@ -107,6 +109,7 @@ const Portal = () => {
               , el {formatLongDate(i.dueDate)}
             </p>
             <PayButton invoice={i} className="mt-6 sm:max-w-sm" />
+            <DocumentButton invoice={i} className="mt-4" />
           </li>
         ))}
       </ul>

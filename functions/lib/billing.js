@@ -2,6 +2,7 @@ const { randomBytes } = require('node:crypto')
 const { today, isDate, addDays, nextMonth } = require('./dates')
 const { checkoutUrl } = require('./wompi')
 const { invoiceEmail } = require('./email')
+const { invoiceDocument, documentFilename } = require('./document')
 
 const DAYS_TO_PAY = 5
 const FINAL = ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR']
@@ -20,6 +21,14 @@ const text = (value, name, max = 120) => {
   const clean = typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : ''
   if (!clean || clean.length > max) throw invalid(`Revisa el campo «${name}».`)
   return clean
+}
+const optional = (value, name, max = 120) =>
+  value === undefined || value === null || value === '' ? '' : text(value, name, max)
+// Varias líneas: se conservan los saltos y se quitan las vacías
+const detailText = (value) => {
+  if (value === undefined || value === null) return ''
+  if (typeof value !== 'string' || value.length > 1000) throw invalid('Revisa el campo «Detalle».')
+  return value.split(/\r?\n/).map((line) => line.trim().replace(/\s+/g, ' ')).filter(Boolean).join('\n')
 }
 const email = (value) => {
   const clean = text(value, 'Correo', 200).toLowerCase()
@@ -48,8 +57,10 @@ const futureDate = (value, name, now) => {
   return value
 }
 
-// Lo que puede ver un cliente de su propio cobro
-const publicInvoice = (inv) => ({
+// Lo que puede ver un cliente de su propio cobro. `document` dice si ya se
+// puede descargar la cuenta de cobro.
+const publicInvoice = (inv, document = false) => ({
+  document: document && inv.status !== 'void',
   concept: inv.concept,
   amountInCents: inv.amountInCents,
   dueDate: inv.dueDate,
@@ -67,6 +78,10 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
   const subscriptions = db.collection('subscriptions')
   const invoices = db.collection('invoices')
   const attempts = db.collection('attempts')
+  // Datos de quien cobra. Viven en Firestore porque el repositorio es público
+  const issuerRef = db.collection('settings').doc('issuer')
+  const counterRef = db.collection('settings').doc('documentCounter')
+  const hasIssuer = async () => (await issuerRef.get()).exists
 
   const getCustomer = async (id) => {
     const snap = await customers.doc(docId(id, 'Cliente')).get()
@@ -74,11 +89,12 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     return { id: snap.id, ...snap.data() }
   }
 
-  const newInvoice = (customer, { concept, amountInCents, dueDate, subscriptionId = null }) => ({
+  const newInvoice = (customer, { concept, detail = '', amountInCents, dueDate, subscriptionId = null }) => ({
     customerId: customer.id,
     customerName: customer.name,
     customerEmail: customer.email,
     concept,
+    detail,
     amountInCents,
     currency: 'COP',
     dueDate,
@@ -109,6 +125,8 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
   const saveCustomer = async ({ id, ...data }) => {
     const customer = { name: text(data.name, 'Nombre'), email: email(data.email) }
     if (data.accessEmails !== undefined) customer.accessEmails = accessList(data.accessEmails)
+    if (data.document !== undefined) customer.document = optional(data.document, 'NIT o cédula', 60)
+    if (data.address !== undefined) customer.address = optional(data.address, 'Dirección')
     const same = await customers.where('email', '==', customer.email).get()
     if (same.docs.some((d) => d.id !== id)) throw conflict('Ya hay un cliente con ese correo.')
     if (!id) {
@@ -131,6 +149,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     const ref = await subscriptions.add({
       customerId: customer.id,
       concept: text(data.concept, 'Servicio'),
+      detail: detailText(data.detail),
       amountInCents: amount(data.amountInCents),
       billingDay: Number(nextBillingDate.slice(8)),
       nextBillingDate,
@@ -162,6 +181,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     const ref = await invoices.add(
       newInvoice(customer, {
         concept: text(data.concept, 'Concepto'),
+        detail: detailText(data.detail),
         amountInCents: amount(data.amountInCents),
         dueDate: futureDate(data.dueDate, 'Fecha límite', now()),
       })
@@ -180,12 +200,57 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     return {}
   }
 
+  const saveIssuer = async (data) => {
+    await issuerRef.set({
+      name: text(data.name, 'Nombre completo'),
+      document: text(data.document, 'Cédula o NIT', 60),
+      city: text(data.city, 'Ciudad'),
+      address: optional(data.address, 'Dirección'),
+      phone: text(data.phone, 'Teléfono', 40),
+      email: data.email ? email(data.email) : '',
+      note: optional(data.note, 'Nota al pie', 300),
+      notInvoicer: data.notInvoicer === true,
+    })
+    return {}
+  }
+
+  // La cuenta de cobro de un cobro. El número se asigna la primera vez que
+  // alguien la genera y no vuelve a cambiar.
+  const buildDocument = async (id) => {
+    const ref = invoices.doc(id)
+    const { invoice, issuer, number } = await db.runTransaction(async (t) => {
+      const [snap, issuerSnap, counter] = await t.getAll(ref, issuerRef, counterRef)
+      if (!snap.exists) throw notFound('Ese cobro no existe.')
+      if (snap.data().status === 'void') throw conflict('Este cobro fue anulado.')
+      if (!issuerSnap.exists) throw conflict('La cuenta de cobro todavía no está disponible.')
+      let number = snap.data().documentNumber
+      if (!number) {
+        number = (counter.data()?.last || 0) + 1
+        t.set(counterRef, { last: number })
+        t.update(ref, { documentNumber: number })
+      }
+      return { invoice: snap.data(), issuer: issuerSnap.data(), number }
+    })
+    const saved = (await customers.doc(invoice.customerId).get()).data() || {}
+    const customer = {
+      name: invoice.customerName,
+      email: invoice.customerEmail,
+      document: saved.document,
+      address: saved.address,
+    }
+    const pdf = await invoiceDocument({
+      number, issuer, customer, invoice, payUrl: `${config().appUrl}/pagar/${invoice.payToken}`,
+    })
+    return { filename: documentFilename({ number, customer }), pdf: pdf.toString('base64') }
+  }
+
   const overview = async () => {
-    const [c, s, i, issues] = await Promise.all([
+    const [c, s, i, issues, issuer] = await Promise.all([
       customers.orderBy('name').get(),
       subscriptions.get(),
       invoices.orderBy('createdAt', 'desc').limit(200).get(),
       attempts.where('needsReview', '==', true).get(),
+      issuerRef.get(),
     ])
     const list = (snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() }))
     return {
@@ -193,6 +258,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       subscriptions: list(s),
       invoices: list(i),
       paymentsToReview: list(issues),
+      issuer: issuer.data() || null,
       testMode: config().publicKey.startsWith('pub_test_'),
       appUrl: config().appUrl,
     }
@@ -217,6 +283,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
               { id: customer.id, ...customer.data() },
               {
                 concept: sub.concept,
+                detail: sub.detail,
                 amountInCents: sub.amountInCents,
                 dueDate: addDays(date, DAYS_TO_PAY),
                 subscriptionId: ref.id,
@@ -242,7 +309,13 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     return snap.docs[0]
   }
 
-  const getInvoice = async ({ token }) => publicInvoice((await findByToken(token)).data())
+  const getInvoice = async ({ token }) => {
+    const [found, ready] = await Promise.all([findByToken(token), hasIssuer()])
+    return publicInvoice(found.data(), ready)
+  }
+
+  // El código del link identifica un solo cobro: con él no se llega a los demás
+  const getDocument = async ({ token }) => buildDocument((await findByToken(token)).id)
 
   // Los cobros de los clientes que autorizaron esta cuenta, o null si ninguno lo hizo
   const myInvoices = async (userEmail) => {
@@ -255,12 +328,15 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       [...listed.docs, ...billed.docs].filter((d) => accessOf(d.data()).includes(address)).map((d) => d.id)
     )
     if (allowed.size === 0) return null
-    const found = await Promise.all([...allowed].map((id) => invoices.where('customerId', '==', id).get()))
+    const [ready, ...found] = await Promise.all([
+      hasIssuer(),
+      ...[...allowed].map((id) => invoices.where('customerId', '==', id).get()),
+    ])
     return found
       .flatMap((snap) => snap.docs.map((d) => d.data()))
       .filter((i) => i.status !== 'void')
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-      .map(publicInvoice)
+      .map((i) => publicInvoice(i, ready))
   }
 
   // Guarda en Firestore el estado real de una transacción de Wompi
@@ -356,7 +432,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     const tx = await getTransaction(transactionId)
     const invoice = tx && (await applyTransaction(tx))
     if (!invoice) throw notFound('No encontramos ese pago.')
-    return { transactionStatus: tx.status, invoice: publicInvoice(invoice) }
+    return { transactionStatus: tx.status, invoice: publicInvoice(invoice, await hasIssuer()) }
   }
 
   // Los datos del evento solo dicen qué transacción cambió; el estado y el
@@ -370,6 +446,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
 
   return {
     saveCustomer, createSubscription, setSubscriptionActive, createInvoice, sendInvoice, voidInvoice,
+    saveIssuer, invoiceDocument: ({ id }) => buildDocument(docId(id, 'Cobro')), getDocument,
     overview, runMonthlyBilling, getInvoice, myInvoices, createCheckout, confirmTransaction, handleEvent,
   }
 }

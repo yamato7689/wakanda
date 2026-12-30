@@ -33,7 +33,7 @@ const setup = async () => {
     world.txs[id] = { id, reference, status, amount_in_cents: amount, currency: 'COP' }
     return billing.handleEvent({ event: 'transaction.updated', data: { transaction: { id } } })
   }
-  return { world, billing, customerId, invoices, charge, checkout, tx }
+  return { db, world, billing, customerId, invoices, charge, checkout, tx }
 }
 const it = (name, fn) => test(name, { skip: !enabled && 'sin emulador de Firestore' }, async () => fn(await setup()))
 
@@ -142,4 +142,50 @@ it('valida los datos', async ({ billing, customerId }) => {
 
 it('el panel recibe la dirección para clientes', async ({ billing }) => {
   assert.equal((await billing.overview()).appUrl, 'https://x.co')
+})
+
+const ISSUER = { name: 'Quien Cobra', document: 'C.C. 1.234', city: 'Cali', phone: '300', notInvoicer: true }
+
+it('la cuenta de cobro necesita los datos de quien cobra', async ({ billing, charge }) => {
+  const { id, payToken } = await charge()
+  assert.equal((await billing.getInvoice({ token: payToken })).document, false)
+  await assert.rejects(billing.invoiceDocument({ id }), /todavía no está disponible/)
+  await assert.rejects(billing.saveIssuer({ ...ISSUER, document: '' }), /Cédula o NIT/)
+  await billing.saveIssuer(ISSUER)
+  assert.equal((await billing.getInvoice({ token: payToken })).document, true)
+  assert.equal((await billing.myInvoices('pagos@calicafe.co'))[0].document, true)
+})
+
+it('el cliente y el administrador descargan el mismo número', async ({ billing, charge }) => {
+  await billing.saveIssuer(ISSUER)
+  const first = await charge()
+  const [a, b] = await Promise.all([
+    billing.getDocument({ token: first.payToken }),
+    billing.invoiceDocument({ id: first.id }),
+  ])
+  assert.equal(a.filename, 'Cuenta de cobro 0001 - Cali Café.pdf')
+  assert.equal(b.filename, a.filename)
+  assert.equal(Buffer.from(a.pdf, 'base64').subarray(0, 5).toString(), '%PDF-')
+  await billing.createInvoice({ customerId: first.customerId, concept: 'Otro', amountInCents: 100, dueDate: '2026-12-30' })
+  const second = (await billing.overview()).invoices.find((i) => i.id !== first.id)
+  assert.match((await billing.invoiceDocument({ id: second.id })).filename, /0002/)
+  await billing.voidInvoice({ id: second.id })
+  await assert.rejects(billing.getDocument({ token: second.payToken }), /anulado/)
+  await assert.rejects(billing.getDocument({ token: 'x'.repeat(32) }), /no es válido/)
+})
+
+it('el detalle pasa del cobro mensual al cobro', async ({ billing, customerId, invoices }) => {
+  await billing.createSubscription({
+    customerId, concept: 'App', detail: ' Soporte \n\n Alojamiento', amountInCents: 5000000, firstBillingDate: '2026-12-23',
+  })
+  await billing.runMonthlyBilling()
+  assert.equal((await invoices())[0].detail, 'Soporte\nAlojamiento')
+})
+
+it('cobra también las suscripciones creadas antes del detalle', async ({ db, billing, customerId, invoices }) => {
+  const { FieldValue } = require('firebase-admin/firestore')
+  const { id } = await billing.createSubscription({ customerId, concept: 'App', amountInCents: 5000000, firstBillingDate: '2026-12-23' })
+  await db.collection('subscriptions').doc(id).update({ detail: FieldValue.delete() })
+  await billing.runMonthlyBilling()
+  assert.equal((await invoices())[0].detail, '')
 })
