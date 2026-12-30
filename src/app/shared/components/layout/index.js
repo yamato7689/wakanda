@@ -1,10 +1,11 @@
 import { Outlet } from 'react-router-dom'
 import Navbar from '../navbar'
 
+// Mismas medidas que el marco de las páginas de clientes
 const Layout = () => (
-  <div className="relative min-h-full overflow-x-hidden">
+  <div className="mx-auto min-h-full max-w-5xl px-5 sm:px-10">
     <Navbar />
-    <main className="mx-auto max-w-6xl px-5 pb-24 pt-10 sm:px-10 sm:pt-16">
+    <main className="pb-20 pt-10 sm:pt-20">
       <Outlet />
     </main>
   </div>

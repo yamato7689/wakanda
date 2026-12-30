@@ -11,9 +11,9 @@ const ModulePlaceholder = () => {
   return (
     <>
       <h1 className="title">{module.name}</h1>
-      <p className="mt-6 max-w-lg text-xl text-vibranium-200">{module.description}</p>
-      <p className="mt-12 text-vibranium-300">Este módulo está en construcción.</p>
-      <Link to="/" className="btn-primary mt-6 h-12 px-6 text-base">
+      <p className="mt-4 max-w-lg text-lg text-vibranium-300">{module.description}</p>
+      <p className="mt-10 text-vibranium-300">Este módulo está en construcción.</p>
+      <Link to="/" className="btn-primary mt-6 h-14 px-6 text-base">
         Volver al inicio
       </Link>
     </>

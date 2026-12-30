@@ -8,7 +8,7 @@ import {
   signInWithEmailLink,
   signInWithPopup,
 } from 'firebase/auth'
-import Emblem, { BigEmblem } from '../../../../../shared/components/emblem'
+import Emblem from '../../../../../shared/components/emblem'
 import ThemeSwitcher from '../../../../../shared/components/theme-switcher'
 import { firebase } from '../../../../../shared/firebase'
 import { destinations } from '../../../../../shared/routes'
@@ -139,37 +139,39 @@ const Login = () => {
   }
 
   return (
-    <div className="relative min-h-full overflow-hidden">
-      <BigEmblem />
-      <div className="relative mx-auto flex min-h-full max-w-6xl flex-col px-5 sm:px-10">
-        <header className="flex h-20 items-center justify-between">
-          <Emblem className="h-8 w-8" />
+    <div className="mx-auto min-h-full max-w-5xl px-5 sm:px-10">
+      <header className="flex h-20 items-center gap-3">
+        <Emblem />
+        <span className="font-semibold text-vibranium-100">Wakanda</span>
+        <div className="-mr-3 ml-auto">
           <ThemeSwitcher />
-        </header>
-        <main className="max-w-md py-12 sm:py-20">
-          <h1 className="text-6xl font-semibold leading-[0.9] tracking-[-0.045em] text-vibranium-100 sm:text-8xl">Wakanda</h1>
-          <p role={sent ? 'status' : undefined} className="mt-5 text-xl leading-snug text-vibranium-200">
-            {sent
-              ? `Te enviamos un enlace a ${email}. Ábrelo en este dispositivo para entrar.`
-              : fromLink
-              ? 'Confirma tu correo para entrar.'
-              : 'El espacio privado de la familia.'}
-          </p>
+        </div>
+      </header>
+      <main className="max-w-lg pb-20 pt-10 sm:pt-20">
+        <h1 className="title">Entra a Wakanda</h1>
+        <p role={sent ? 'status' : undefined} className="mt-4 text-lg text-vibranium-300">
+          {sent
+            ? `Te enviamos un enlace a ${email}. Ábrelo en este dispositivo para entrar.`
+            : fromLink
+            ? 'Confirma tu correo para entrar.'
+            : 'El espacio privado de la familia. Usa la cuenta que tiene acceso.'}
+        </p>
+        <div className="sm:max-w-sm">
           {!sent && !fromLink && (
-            <button className="btn-primary mt-12 h-14 w-full gap-3 text-base disabled:opacity-60" disabled={busy} onClick={withGoogle}>
+            <button className="btn-primary mt-10 h-14 w-full gap-3 px-6 text-base disabled:opacity-60" disabled={busy} onClick={withGoogle}>
               <GoogleIcon />
               Entrar con Google
             </button>
           )}
           {!sent && (
-            <form className="mt-8" onSubmit={submit}>
+            <form className="mt-10" onSubmit={submit}>
               <label className="block">
                 <span className="label">{fromLink ? 'Tu correo' : 'O recibe un enlace en tu correo'}</span>
                 <input
                   type="email"
                   required
                   autoComplete="email"
-                  className="input-dark mt-2 h-14 px-4"
+                  className="input mt-2 h-14 px-4"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
@@ -188,8 +190,8 @@ const Login = () => {
               {error}
             </p>
           )}
-        </main>
-      </div>
+        </div>
+      </main>
     </div>
   )
 }

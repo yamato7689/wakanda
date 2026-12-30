@@ -22,9 +22,9 @@ const Navbar = () => {
   }, [open])
 
   return (
-    <header className="relative z-20 mx-auto flex h-20 max-w-6xl items-center gap-10 px-5 sm:px-10">
-      <Link to="/" className={`flex items-center gap-3 text-lg font-semibold tracking-tight text-vibranium-100 ${focus}`}>
-        <Emblem className="h-8 w-8" />
+    <header className="relative z-20 flex h-20 items-center gap-10">
+      <Link to="/" className={`flex items-center gap-3 font-semibold text-vibranium-100 ${focus}`}>
+        <Emblem />
         Wakanda
       </Link>
 
@@ -47,7 +47,7 @@ const Navbar = () => {
 
       <div className="ml-auto flex items-center gap-2">
         <ThemeSwitcher />
-        <button className="btn-ghost hidden md:inline-flex" onClick={logout} title={email}>
+        <button className="btn-ghost -mr-4 hidden md:inline-flex" onClick={logout} title={email}>
           Salir
         </button>
         <button className="btn-ghost -mr-4 text-base text-vibranium-100 md:hidden" aria-expanded={open} aria-controls="menu" onClick={() => setOpen(true)}>
@@ -57,9 +57,9 @@ const Navbar = () => {
 
       {/* En celular el menú ocupa toda la pantalla */}
       {open && (
-        <div id="menu" className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-onyx-950 px-5 md:hidden">
+        <div id="menu" className="fixed inset-0 z-30 flex flex-col overflow-y-auto bg-onyx-950 px-5 sm:px-10 md:hidden">
           <div className="flex h-20 shrink-0 items-center justify-between">
-            <Emblem className="h-8 w-8" />
+            <Emblem />
             <button autoFocus className="btn-ghost -mr-4 text-base text-vibranium-100" onClick={() => setOpen(false)}>
               Cerrar
             </button>
@@ -72,7 +72,7 @@ const Navbar = () => {
                 end
                 onClick={() => setOpen(false)}
                 className={({ isActive }) =>
-                  `text-5xl font-semibold tracking-[-0.035em] ${focus} ${isActive ? 'text-kimoyo-400' : 'text-vibranium-100'}`
+                  `text-4xl font-semibold tracking-tight ${focus} ${isActive ? 'text-kimoyo-300' : 'text-vibranium-100'}`
                 }
               >
                 {item.name}

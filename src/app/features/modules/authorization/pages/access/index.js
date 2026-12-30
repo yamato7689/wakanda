@@ -39,9 +39,9 @@ const Members = () => {
       <form onSubmit={add} className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block flex-1">
           <span className="label">Correo del familiar</span>
-          <input name="email" type="email" required className="input-dark mt-2 h-12" />
+          <input name="email" type="email" required className="input mt-2 h-14" />
         </label>
-        <button type="submit" disabled={busy} className="btn-primary h-12 px-6 text-base disabled:opacity-50">
+        <button type="submit" disabled={busy} className="btn-primary h-14 px-6 text-base disabled:opacity-50">
           Dar acceso
         </button>
       </form>
@@ -57,7 +57,7 @@ const Members = () => {
         <p className="mt-3 text-sm text-vibranium-400">Por ahora solo entra quien administra.</p>
       )}
       {members?.length > 0 && (
-        <ul className="mt-4 divide-y divide-onyx-600 border-y border-onyx-600">
+        <ul className="mt-2 divide-y divide-onyx-700">
           {members.map(({ email }) => (
             <li key={email} className="flex items-center gap-4 py-4">
               <span className="min-w-0 flex-1 truncate text-vibranium-100">{email}</span>
@@ -86,7 +86,7 @@ const Access = () => {
   return (
     <div className="max-w-3xl">
       <h1 className="title">Acceso</h1>
-      <p className="mt-6 max-w-xl text-xl leading-snug text-vibranium-200">
+      <p className="mt-4 max-w-xl text-lg text-vibranium-300">
         Estas personas de la familia entran a los módulos con Google o con un enlace a su correo. Tus clientes no necesitan estar aquí.
       </p>
       {admin ? <Members /> : <p className="mt-6 text-vibranium-300">Tu cuenta no puede cambiar quién tiene acceso.</p>}

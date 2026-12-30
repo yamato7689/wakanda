@@ -1,46 +1,21 @@
 import { useTheme } from '../../theme'
 
-// Marca simple y original para cada tema (sin logotipos de terceros)
-const c = (name) => `rgb(var(--${name}))`
-
-const Emblem = ({ className = 'h-7 w-7' }) => {
+// Marca simple y original para cada tema (sin logotipos de terceros), sobre el
+// mismo cuadro oscuro del icono de los clientes
+const Emblem = ({ className = 'h-8 w-8' }) => {
   const { theme } = useTheme()
   return (
-    <svg viewBox="0 0 32 32" className={className} aria-hidden="true">
+    <svg viewBox="0 0 128 128" className={className} aria-hidden="true">
+      <rect width="128" height="128" rx="28" className="fill-action" />
       {theme === 'ironman' ? (
         <>
-          <circle cx="16" cy="16" r="13" fill="none" style={{ stroke: c('vibranium-100') }} strokeWidth="2.5" />
-          <circle cx="16" cy="16" r="6" style={{ fill: c('kimoyo-400') }} />
+          <circle cx="64" cy="64" r="36" fill="none" stroke="#F2C14E" strokeWidth="10" />
+          <circle cx="64" cy="64" r="16" fill="#E5323D" />
         </>
       ) : (
         <>
-          <path d="M16 3 L29 16 L16 29 L3 16 Z" fill="none" style={{ stroke: c('vibranium-100') }} strokeWidth="2.5" strokeLinejoin="round" />
-          <path d="M16 10 L22 16 L16 22 L10 16 Z" style={{ fill: c('kimoyo-400') }} />
-        </>
-      )}
-    </svg>
-  )
-}
-
-// La misma marca, enorme y en un tono apenas distinto del fondo. Va una sola vez
-// por página, detrás del título de bienvenida.
-export const BigEmblem = () => {
-  const { theme } = useTheme()
-  return (
-    <svg
-      viewBox="0 0 32 32"
-      aria-hidden="true"
-      className="pointer-events-none absolute -right-[45vw] top-24 w-[120vw] sm:-right-[12vw] sm:-top-[6vw] sm:w-[64vw]"
-    >
-      {theme === 'ironman' ? (
-        <>
-          <circle cx="16" cy="16" r="12.5" fill="none" style={{ stroke: c('onyx-900') }} strokeWidth="5" />
-          <circle cx="16" cy="16" r="5.5" style={{ fill: c('onyx-900') }} />
-        </>
-      ) : (
-        <>
-          <path d="M16 3.5 L28.5 16 L16 28.5 L3.5 16 Z" fill="none" style={{ stroke: c('onyx-900') }} strokeWidth="4" />
-          <path d="M16 10 L22 16 L16 22 L10 16 Z" style={{ fill: c('onyx-900') }} />
+          <path d="M64 24 104 64 64 104 24 64Z" fill="none" stroke="#ECE8F7" strokeWidth="10" strokeLinejoin="round" />
+          <path d="M64 47 81 64 64 81 47 64Z" fill="#9B73FF" />
         </>
       )}
     </svg>

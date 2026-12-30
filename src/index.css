@@ -3,54 +3,55 @@
 @tailwind utilities;
 
 /* ───────────── Temas ─────────────
-   Cada tema es un color que llena la página: violeta vibranio o rojo armadura.
-   Definen los mismos canales "r, g, b": onyx = fondos, vibranium = texto y
-   bordes neutros, kimoyo = acento, ember = avisos, action = botón principal. */
+   Mismo estilo de las páginas de clientes: fondo claro, tinta y un solo color,
+   que cambia con el tema. Definen los mismos canales "r, g, b": onyx = fondos y
+   bordes, vibranium = texto, kimoyo = color del tema, ember = avisos,
+   action = botón principal. */
 :root,
 [data-theme='wakanda'] {
-  --onyx-950: 38, 18, 84;
-  --onyx-900: 49, 27, 102;
-  --onyx-800: 62, 38, 122;
-  --onyx-700: 82, 57, 146;
-  --onyx-600: 112, 86, 180;
-  --kimoyo-300: 211, 194, 255;
-  --kimoyo-400: 191, 166, 255;
-  --kimoyo-500: 169, 139, 255;
-  --kimoyo-600: 124, 77, 255;
-  --kimoyo-700: 98, 52, 224;
-  --vibranium-100: 247, 244, 255;
-  --vibranium-200: 228, 221, 247;
-  --vibranium-300: 206, 195, 236;
-  --vibranium-400: 181, 167, 220;
-  --vibranium-500: 158, 142, 203;
-  --ember-400: 255, 196, 140;
-  --ember-500: 240, 170, 105;
-  --action: var(--vibranium-100);
-  --action-hover: 226, 215, 255;
-  --action-text: 38, 18, 84;
+  --onyx-950: 246, 245, 251;
+  --onyx-900: 255, 255, 255;
+  --onyx-800: 233, 230, 244;
+  --onyx-700: 217, 212, 234;
+  --onyx-600: 190, 182, 216;
+  --kimoyo-300: 91, 45, 204;
+  --kimoyo-400: 109, 59, 232;
+  --kimoyo-500: 124, 77, 255;
+  --kimoyo-600: 109, 59, 232;
+  --kimoyo-700: 91, 45, 204;
+  --vibranium-100: 17, 12, 28;
+  --vibranium-200: 42, 35, 58;
+  --vibranium-300: 69, 61, 89;
+  --vibranium-400: 94, 86, 116;
+  --vibranium-500: 112, 103, 135;
+  --ember-400: 154, 72, 0;
+  --ember-500: 180, 88, 8;
+  --action: 17, 12, 28;
+  --action-hover: 52, 41, 77;
+  --action-text: 255, 255, 255;
 }
 
 [data-theme='ironman'] {
-  --onyx-950: 98, 14, 20;
-  --onyx-900: 115, 22, 27;
-  --onyx-800: 134, 32, 36;
-  --onyx-700: 158, 50, 51;
-  --onyx-600: 189, 82, 78;
-  --kimoyo-300: 255, 218, 125;
-  --kimoyo-400: 247, 199, 84;
-  --kimoyo-500: 236, 181, 56;
-  --kimoyo-600: 201, 143, 27;
-  --kimoyo-700: 166, 113, 14;
-  --vibranium-100: 255, 247, 236;
-  --vibranium-200: 249, 229, 213;
-  --vibranium-300: 240, 206, 190;
-  --vibranium-400: 227, 181, 167;
-  --vibranium-500: 211, 158, 146;
-  --ember-400: 255, 210, 105;
-  --ember-500: 236, 181, 56;
-  --action: var(--kimoyo-400);
-  --action-hover: var(--kimoyo-300);
-  --action-text: 64, 8, 12;
+  --onyx-950: 248, 245, 245;
+  --onyx-900: 255, 255, 255;
+  --onyx-800: 240, 231, 230;
+  --onyx-700: 228, 214, 212;
+  --onyx-600: 207, 186, 183;
+  --kimoyo-300: 166, 22, 32;
+  --kimoyo-400: 196, 30, 41;
+  --kimoyo-500: 214, 40, 50;
+  --kimoyo-600: 196, 30, 41;
+  --kimoyo-700: 166, 22, 32;
+  --vibranium-100: 26, 11, 11;
+  --vibranium-200: 56, 38, 37;
+  --vibranium-300: 84, 64, 62;
+  --vibranium-400: 109, 87, 85;
+  --vibranium-500: 126, 103, 100;
+  --ember-400: 140, 80, 0;
+  --ember-500: 166, 98, 8;
+  --action: 26, 11, 11;
+  --action-hover: 74, 41, 40;
+  --action-text: 255, 255, 255;
 }
 
 /* Páginas de clientes. No es un tema para elegir: reemplaza al que esté activo
@@ -98,7 +99,7 @@
 @layer components {
   /* Títulos de página del sitio familiar */
   .title {
-    @apply text-5xl font-semibold leading-[0.95] tracking-[-0.035em] text-vibranium-100 sm:text-7xl;
+    @apply text-4xl font-semibold tracking-tight text-vibranium-100 sm:text-5xl;
   }
   .heading {
     @apply text-xl font-semibold tracking-tight text-vibranium-100;
@@ -115,8 +116,7 @@
   .text-link {
     @apply rounded font-medium text-vibranium-100 underline decoration-onyx-600 underline-offset-4 transition-colors hover:decoration-current focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400;
   }
-  .input-dark {
-    @apply w-full rounded-lg border-onyx-600 bg-onyx-950 text-base text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-500 focus:ring-0;
-    color-scheme: dark;
+  .input {
+    @apply w-full rounded-lg border-onyx-600 bg-onyx-900 text-base text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-400 focus:ring-1 focus:ring-kimoyo-400;
   }
 }

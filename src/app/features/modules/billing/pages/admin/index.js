@@ -10,7 +10,7 @@ const admin = (action, data) => call('billingAdmin', { action, data })
 const Field = ({ label, hint, ...props }) => (
   <label className="block">
     <span className="label">{label}</span>
-    <input type="text" required className="input-dark mt-2 h-12" {...props} />
+    <input type="text" required className="input mt-2 h-12" {...props} />
     {hint && <span className="mt-1.5 block text-xs text-vibranium-400">{hint}</span>}
   </label>
 )
@@ -21,7 +21,7 @@ const splitEmails = (value) => value.split(/[\s,;]+/).filter(Boolean)
 const CustomerSelect = ({ customers }) => (
   <label className="block">
     <span className="label">Cliente</span>
-    <select name="customerId" required defaultValue="" className="input-dark mt-2 h-12">
+    <select name="customerId" required defaultValue="" className="input mt-2 h-12">
       <option value="" disabled>
         Elige un cliente
       </option>
@@ -78,7 +78,7 @@ const List = ({ title, empty, children }) => (
     {children.length === 0 ? (
       <p className="mt-3 text-sm text-vibranium-400">{empty}</p>
     ) : (
-      <ul className="mt-4 divide-y divide-onyx-600 border-y border-onyx-600">{children}</ul>
+      <ul className="mt-2 divide-y divide-onyx-700">{children}</ul>
     )}
   </section>
 )
@@ -148,7 +148,7 @@ const Panel = () => {
 
   return (
     <>
-      <p className="mt-10 text-xl text-vibranium-200">
+      <p className="mt-10 text-lg text-vibranium-200">
         {pending.length === 0
           ? 'No hay cobros pendientes.'
           : `Por cobrar en ${pending.length} ${pending.length === 1 ? 'cobro' : 'cobros'}`}

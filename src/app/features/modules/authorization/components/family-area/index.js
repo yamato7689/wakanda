@@ -8,7 +8,7 @@ import { isClientSite, showFamilyName, useClientLook } from '../../../../../shar
 
 const Message = ({ children }) => (
   <main className="flex min-h-full flex-col items-center justify-center px-4 py-12 text-center">
-    {isClientSite ? <Mark className="h-10 w-10" /> : <Emblem className="h-9 w-9" />}
+    {isClientSite ? <Mark className="h-10 w-10" /> : <Emblem className="h-10 w-10" />}
     {children}
   </main>
 )
