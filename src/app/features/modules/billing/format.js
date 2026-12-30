@@ -31,6 +31,9 @@ export const formatLongMoment = (iso) =>
 
 export const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
 
+export const addDays = (date, days) =>
+  new Date(Date.parse(date) + days * 86400000).toISOString().slice(0, 10)
+
 export const isLate = (dueDate) => dueDate < today()
 
 // Cuánto falta para la fecha límite, en palabras

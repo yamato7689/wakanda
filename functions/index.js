@@ -33,6 +33,7 @@ const billing = createBilling({
     get integritySecret() {
       return WOMPI_INTEGRITY_SECRET.value()
     },
+    adminEmails: adminEmails(),
     appUrl: APP_URL.value().replace(/\/+$/, ''),
   }),
 })
@@ -48,8 +49,8 @@ const verifiedEmail = (auth) => {
 }
 // Los clientes entran solo con Google; el enlace por correo es para la familia
 const withGoogle = (auth) => auth.token.firebase?.sign_in_provider === 'google.com'
-const isAdmin = (email) =>
-  ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)
+const adminEmails = () => ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean)
+const isAdmin = (email) => adminEmails().includes(email)
 
 const callable = (options, handler) =>
   onCall(options, async (request) => {
@@ -95,6 +96,7 @@ const actions = {
   setSubscriptionActive: billing.setSubscriptionActive,
   createInvoice: billing.createInvoice,
   sendInvoice: (data) => billing.sendInvoice(data.id),
+  reviewInvoice: billing.reviewInvoice,
   voidInvoice: billing.voidInvoice,
   saveIssuer: billing.saveIssuer,
   invoiceDocument: billing.invoiceDocument,

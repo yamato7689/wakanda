@@ -19,7 +19,7 @@ const setup = async () => {
       world.mails.push(m)
     },
     getTransaction: async (id) => world.txs[id] || null,
-    config: () => ({ publicKey: 'pub_test_x', integritySecret: 's', appUrl: 'https://x.co' }),
+    config: () => ({ publicKey: 'pub_test_x', integritySecret: 's', appUrl: 'https://x.co', adminEmails: ['admin@x.co'] }),
   })
   const { id: customerId } = await billing.saveCustomer({ name: 'Cali Café', email: 'Pagos@CaliCafe.co' })
   const invoices = async () => (await billing.overview()).invoices
@@ -105,20 +105,100 @@ it('ignora pagos de Wompi ajenos a la plataforma', async ({ tx, billing }) => {
   await assert.rejects(billing.confirmTransaction('t1'), /No encontramos/)
 })
 
-it('cobra cada mes una sola vez y reintenta los correos fallidos', async ({ world, billing, customerId, invoices }) => {
+it('cada mes crea un solo borrador y avisa una sola vez', async ({ world, billing, customerId, invoices }) => {
   await billing.createSubscription({ customerId, concept: 'App', amountInCents: 5000000, firstBillingDate: '2026-12-31' })
   await billing.runMonthlyBilling()
   assert.equal((await invoices()).length, 0)
   world.clock = new Date('2026-12-31T13:00:00Z')
   world.mailDown = true
   await billing.runMonthlyBilling()
-  assert.equal((await invoices())[0].emailedAt, null)
+  assert.equal((await invoices())[0].status, 'draft')
   world.mailDown = false
   await billing.runMonthlyBilling()
   await billing.runMonthlyBilling()
   assert.equal((await invoices()).length, 1)
   assert.equal(world.mails.length, 1)
+  assert.deepEqual(world.mails[0].to, ['admin@x.co'])
+  assert.match(world.mails[0].text, /Cali Café: App/)
   assert.equal((await billing.overview()).subscriptions[0].nextBillingDate, '2027-01-31')
+})
+
+const draftOf = async ({ billing, customerId, invoices }, extra) => {
+  await billing.createSubscription({ customerId, concept: 'App', amountInCents: 5000000, firstBillingDate: '2026-12-23', ...extra })
+  await billing.runMonthlyBilling()
+  return (await invoices())[0]
+}
+
+it('el cliente no ve ni puede pagar un borrador', async (ctx) => {
+  const { billing, world } = ctx
+  const { id, payToken } = await draftOf(ctx)
+  assert.deepEqual(await billing.myInvoices('pagos@calicafe.co'), [])
+  await assert.rejects(billing.getInvoice({ token: payToken }), /no es válido/)
+  await assert.rejects(billing.createCheckout({ token: payToken }), /no es válido/)
+  await assert.rejects(billing.sendInvoice(id), /no está pendiente/)
+  await billing.saveIssuer(ISSUER)
+  await assert.rejects(billing.invoiceDocument({ id }), /Aprueba/)
+  assert.ok(!world.mails.some((m) => m.to === 'pagos@calicafe.co'))
+})
+
+it('al aprobar suma los consumos, envía una sola vez y los recuerda para el mes siguiente', async (ctx) => {
+  const { billing, world, invoices } = ctx
+  const { id, payToken, items } = await draftOf(ctx, { consumptions: ['Google Cloud'] })
+  assert.deepEqual(items, [{ concept: 'Google Cloud', amountInCents: 0 }])
+  world.clock = new Date('2026-12-26T15:00:00Z')
+  const review = { id, amountInCents: 5000000, items, detail: 'Soporte', dueDate: '2026-12-31' }
+
+  await billing.reviewInvoice({ ...review, send: false })
+  assert.equal((await invoices())[0].status, 'draft')
+  await assert.rejects(billing.reviewInvoice({ ...review, send: true }), /valor de «Google Cloud»/)
+
+  review.items = [{ concept: 'Google Cloud', amountInCents: 1234500 }, { concept: 'Dominio', amountInCents: 700000 }]
+  const results = await Promise.allSettled([
+    billing.reviewInvoice({ ...review, send: true }),
+    billing.reviewInvoice({ ...review, send: true }),
+  ])
+  assert.deepEqual(results.map((r) => r.status).sort(), ['fulfilled', 'rejected'])
+  const seen = await billing.getInvoice({ token: payToken })
+  assert.equal(seen.amountInCents, 6934500)
+  assert.deepEqual(seen.lines.map((l) => l.amountInCents), [5000000, 1234500, 700000])
+  const mails = world.mails.filter((m) => m.to === 'pagos@calicafe.co')
+  assert.equal(mails.length, 1)
+  assert.match(mails[0].text, /Google Cloud: \$\s12\.345/)
+  const url = new URL((await billing.createCheckout({ token: payToken })).url)
+  assert.equal(url.searchParams.get('amount-in-cents'), '6934500')
+
+  world.clock = new Date('2027-01-23T15:00:00Z')
+  await billing.runMonthlyBilling()
+  const next = (await invoices())[0]
+  assert.equal(next.amountInCents, 5000000)
+  assert.deepEqual(next.items, [{ concept: 'Google Cloud', amountInCents: 0 }, { concept: 'Dominio', amountInCents: 0 }])
+})
+
+it('reintenta el correo de un cobro aprobado', async (ctx) => {
+  const { billing, world, invoices } = ctx
+  const { id } = await draftOf(ctx)
+  world.mailDown = true
+  const result = await billing.reviewInvoice({ id, amountInCents: 5000000, items: [], dueDate: '2026-12-31', send: true })
+  assert.equal(result.emailed, false)
+  world.mailDown = false
+  await billing.runMonthlyBilling()
+  assert.ok((await invoices())[0].emailedAt)
+})
+
+it('un borrador descartado no vuelve a aparecer', async (ctx) => {
+  const { billing, invoices } = ctx
+  const { id } = await draftOf(ctx)
+  await billing.voidInvoice({ id })
+  await billing.runMonthlyBilling()
+  assert.deepEqual((await invoices()).map((i) => i.status), ['void'])
+})
+
+it('un cobro único puede llevar consumos', async ({ billing, customerId, invoices }) => {
+  const base = { customerId, concept: 'App', amountInCents: 5000000, dueDate: '2026-12-30' }
+  await billing.createInvoice({ ...base, items: [{ concept: 'Google Cloud', amountInCents: 1000000 }] })
+  assert.equal((await invoices())[0].amountInCents, 6000000)
+  await assert.rejects(billing.createInvoice({ ...base, items: [{ concept: 'Google Cloud', amountInCents: 0 }] }), /Google Cloud/)
+  await assert.rejects(billing.createInvoice({ ...base, items: [{ concept: '', amountInCents: 100 }] }), /Consumo/)
 })
 
 it('al reactivar una suscripción no cobra los meses pausados', async ({ world, billing, customerId, invoices }) => {
@@ -185,7 +265,7 @@ it('el detalle pasa del cobro mensual al cobro', async ({ billing, customerId, i
 it('cobra también las suscripciones creadas antes del detalle', async ({ db, billing, customerId, invoices }) => {
   const { FieldValue } = require('firebase-admin/firestore')
   const { id } = await billing.createSubscription({ customerId, concept: 'App', amountInCents: 5000000, firstBillingDate: '2026-12-23' })
-  await db.collection('subscriptions').doc(id).update({ detail: FieldValue.delete() })
+  await db.collection('subscriptions').doc(id).update({ detail: FieldValue.delete(), consumptions: FieldValue.delete() })
   await billing.runMonthlyBilling()
   assert.equal((await invoices())[0].detail, '')
 })

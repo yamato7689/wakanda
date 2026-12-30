@@ -1,8 +1,9 @@
 const { randomBytes } = require('node:crypto')
 const { today, isDate, addDays, nextMonth } = require('./dates')
 const { checkoutUrl } = require('./wompi')
-const { invoiceEmail } = require('./email')
+const { invoiceEmail, reviewEmail } = require('./email')
 const { invoiceDocument, documentFilename } = require('./document')
+const { invoiceLines } = require('./lines')
 
 const DAYS_TO_PAY = 5
 const FINAL = ['APPROVED', 'DECLINED', 'VOIDED', 'ERROR']
@@ -48,6 +49,31 @@ const amount = (value) => {
   }
   return value
 }
+// Consumos que se suman al valor fijo. Mientras el cobro es un borrador pueden
+// quedar en cero, a la espera de su valor.
+const itemList = (value, { draft = false } = {}) => {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > 20) throw invalid('Revisa los consumos.')
+  return value.map((item) => {
+    const concept = text(item?.concept, 'Consumo')
+    if (draft && item.amountInCents === 0) return { concept, amountInCents: 0 }
+    try {
+      return { concept, amountInCents: amount(item.amountInCents) }
+    } catch {
+      throw invalid(`Escribe el valor de «${concept}» o quita esa línea.`)
+    }
+  })
+}
+const conceptList = (value) => {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || value.length > 20) throw invalid('Revisa los consumos.')
+  return value.map((concept) => text(concept, 'Consumo'))
+}
+// El total siempre se calcula aquí, nunca se recibe
+const charge = (data, options) => {
+  const items = itemList(data.items, options)
+  return { items, amountInCents: amount(items.reduce((sum, i) => sum + i.amountInCents, amount(data.amountInCents))) }
+}
 const docId = (value, name) => {
   if (typeof value !== 'string' || !/^[\w-]{1,100}$/.test(value)) throw invalid(`Revisa el campo «${name}».`)
   return value
@@ -63,6 +89,7 @@ const publicInvoice = (inv, document = false) => ({
   document: document && inv.status !== 'void',
   concept: inv.concept,
   amountInCents: inv.amountInCents,
+  lines: inv.items?.length ? invoiceLines(inv) : [],
   dueDate: inv.dueDate,
   status: inv.status,
   paidAt: inv.paidAt || null,
@@ -89,12 +116,13 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     return { id: snap.id, ...snap.data() }
   }
 
-  const newInvoice = (customer, { concept, detail = '', amountInCents, dueDate, subscriptionId = null }) => ({
+  const newInvoice = (customer, { concept, detail = '', items = [], amountInCents, dueDate, subscriptionId = null }) => ({
     customerId: customer.id,
     customerName: customer.name,
     customerEmail: customer.email,
     concept,
     detail,
+    items,
     amountInCents,
     currency: 'COP',
     dueDate,
@@ -135,10 +163,12 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     }
     await getCustomer(id)
     await customers.doc(id).update(customer)
-    // Los cobros pendientes siguen al cliente a su nuevo correo
-    const pending = await invoices.where('customerId', '==', id).where('status', '==', 'pending').get()
+    // Los cobros abiertos siguen al cliente a su nuevo correo
+    const billed = await invoices.where('customerId', '==', id).get()
     await Promise.all(
-      pending.docs.map((d) => d.ref.update({ customerName: customer.name, customerEmail: customer.email }))
+      billed.docs
+        .filter((d) => ['draft', 'pending'].includes(d.data().status))
+        .map((d) => d.ref.update({ customerName: customer.name, customerEmail: customer.email }))
     )
     return { id }
   }
@@ -151,6 +181,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       concept: text(data.concept, 'Servicio'),
       detail: detailText(data.detail),
       amountInCents: amount(data.amountInCents),
+      consumptions: conceptList(data.consumptions),
       billingDay: Number(nextBillingDate.slice(8)),
       nextBillingDate,
       active: true,
@@ -182,11 +213,35 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       newInvoice(customer, {
         concept: text(data.concept, 'Concepto'),
         detail: detailText(data.detail),
-        amountInCents: amount(data.amountInCents),
+        ...charge(data),
         dueDate: futureDate(data.dueDate, 'Fecha límite', now()),
       })
     )
     return { id: ref.id, ...(await sendInvoice(ref.id)) }
+  }
+
+  // Revisión de un cobro mensual antes de que el cliente lo vea. Con `send` se
+  // aprueba y sale el correo; sin él, solo se guardan los cambios.
+  const reviewInvoice = async ({ id, send, ...data }) => {
+    if (typeof send !== 'boolean') throw invalid('Revisión inválida.')
+    const ref = invoices.doc(docId(id, 'Cobro'))
+    const changes = { detail: detailText(data.detail), ...charge(data, { draft: !send }) }
+    if (send) {
+      changes.status = 'pending'
+      changes.dueDate = futureDate(data.dueDate, 'Fecha límite', now())
+      changes.issuedAt = now().toISOString()
+    }
+    await db.runTransaction(async (t) => {
+      const snap = await t.get(ref)
+      if (!snap.exists) throw notFound('Ese cobro no existe.')
+      if (snap.data().status !== 'draft') throw conflict('Ese cobro ya no está por revisar.')
+      t.update(ref, changes)
+      // El próximo mes el borrador trae estos mismos consumos, sin valor
+      if (send) {
+        t.update(subscriptions.doc(snap.data().subscriptionId), { consumptions: changes.items.map((i) => i.concept) })
+      }
+    })
+    return send ? sendInvoice(id) : {}
   }
 
   const voidInvoice = async ({ id }) => {
@@ -194,7 +249,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     await db.runTransaction(async (t) => {
       const snap = await t.get(ref)
       if (!snap.exists) throw notFound('Ese cobro no existe.')
-      if (snap.data().status !== 'pending') throw conflict('Solo se pueden anular cobros pendientes.')
+      if (!['draft', 'pending'].includes(snap.data().status)) throw conflict('Solo se pueden anular cobros pendientes.')
       t.update(ref, { status: 'void' })
     })
     return {}
@@ -222,6 +277,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       const [snap, issuerSnap, counter] = await t.getAll(ref, issuerRef, counterRef)
       if (!snap.exists) throw notFound('Ese cobro no existe.')
       if (snap.data().status === 'void') throw conflict('Este cobro fue anulado.')
+      if (snap.data().status === 'draft') throw conflict('Aprueba el cobro antes de descargar el documento.')
       if (!issuerSnap.exists) throw conflict('La cuenta de cobro todavía no está disponible.')
       let number = snap.data().documentNumber
       if (!number) {
@@ -261,10 +317,30 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
       issuer: issuer.data() || null,
       testMode: config().publicKey.startsWith('pub_test_'),
       appUrl: config().appUrl,
+      // La página se publica antes que las funciones: así sabe que ya puede
+      // ofrecer los consumos y la revisión
+      itemized: true,
     }
   }
 
-  // Crea los cobros mensuales que toquen hoy. El id del cobro incluye la
+  // Avisa a quien administra que hay cobros esperando su revisión. Si el correo
+  // falla, se intenta de nuevo al día siguiente.
+  const notifyDrafts = async () => {
+    const drafts = (await invoices.where('status', '==', 'draft').get()).docs
+    const fresh = drafts.filter((d) => !d.data().noticedAt)
+    const { adminEmails, appUrl } = config()
+    if (fresh.length === 0 || adminEmails.length === 0) return
+    try {
+      await sendMail(reviewEmail(drafts.map((d) => d.data()), adminEmails, appUrl))
+    } catch (e) {
+      log.error('No se pudo avisar de los cobros por revisar', e)
+      return
+    }
+    await Promise.all(fresh.map((d) => d.ref.update({ noticedAt: now().toISOString() })))
+  }
+
+  // Crea como borradores los cobros mensuales que toquen hoy: el cliente no los
+  // ve ni recibe correo hasta que se aprueben. El id del cobro incluye la
   // fecha, así que repetir la tarea nunca cobra dos veces el mismo mes.
   const runMonthlyBilling = async () => {
     const date = today(now())
@@ -279,16 +355,21 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
           const customer = await t.get(customers.doc(sub.customerId))
           t.create(
             invoices.doc(`${ref.id}_${sub.nextBillingDate}`),
-            newInvoice(
-              { id: customer.id, ...customer.data() },
-              {
-                concept: sub.concept,
-                detail: sub.detail,
-                amountInCents: sub.amountInCents,
-                dueDate: addDays(date, DAYS_TO_PAY),
-                subscriptionId: ref.id,
-              }
-            )
+            {
+              ...newInvoice(
+                { id: customer.id, ...customer.data() },
+                {
+                  concept: sub.concept,
+                  detail: sub.detail,
+                  items: (sub.consumptions || []).map((concept) => ({ concept, amountInCents: 0 })),
+                  amountInCents: sub.amountInCents,
+                  dueDate: addDays(date, DAYS_TO_PAY),
+                  subscriptionId: ref.id,
+                }
+              ),
+              status: 'draft',
+              billingDate: sub.nextBillingDate,
+            }
           )
           t.update(ref, { nextBillingDate: nextMonth(sub.nextBillingDate, sub.billingDay) })
         })
@@ -297,7 +378,8 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
         log.error('No se pudo crear el cobro mensual', ref.id, e)
       }
     }
-    // Incluye los correos que fallaron en días anteriores
+    await notifyDrafts()
+    // Los cobros ya aprobados cuyo correo falló
     const unsent = await invoices.where('status', '==', 'pending').where('emailedAt', '==', null).get()
     for (const d of unsent.docs) await sendInvoice(d.id)
   }
@@ -305,7 +387,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
   const findByToken = async (token) => {
     if (typeof token !== 'string' || !/^[\w-]{32}$/.test(token)) throw notFound('Este link de pago no es válido.')
     const snap = await invoices.where('payToken', '==', token).limit(1).get()
-    if (snap.empty) throw notFound('Este link de pago no es válido.')
+    if (snap.empty || snap.docs[0].data().status === 'draft') throw notFound('Este link de pago no es válido.')
     return snap.docs[0]
   }
 
@@ -346,7 +428,7 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     ])
     return found
       .flatMap((snap) => snap.docs.map((d) => d.data()))
-      .filter((i) => i.status !== 'void')
+      .filter((i) => !['draft', 'void'].includes(i.status))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .map((i) => publicInvoice(i, ready))
   }
@@ -457,7 +539,8 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
   }
 
   return {
-    saveCustomer, createSubscription, setSubscriptionActive, createInvoice, sendInvoice, voidInvoice,
+    saveCustomer, createSubscription, setSubscriptionActive, createInvoice, sendInvoice, reviewInvoice,
+    voidInvoice,
     saveIssuer, invoiceDocument: ({ id }) => buildDocument(docId(id, 'Cobro')), getDocument,
     overview, runMonthlyBilling, getInvoice, myInvoices, createCheckout, confirmTransaction, handleEvent,
   }
