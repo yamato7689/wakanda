@@ -160,7 +160,7 @@ it('el cliente y el administrador descargan el mismo número', async ({ billing,
   await billing.saveIssuer(ISSUER)
   const first = await charge()
   const [a, b] = await Promise.all([
-    billing.getDocument({ token: first.payToken }),
+    billing.getDocument({ token: first.payToken }, 'Pagos@calicafe.co'),
     billing.invoiceDocument({ id: first.id }),
   ])
   assert.equal(a.filename, 'Cuenta de cobro 0001 - Cali Café.pdf')
@@ -170,8 +170,8 @@ it('el cliente y el administrador descargan el mismo número', async ({ billing,
   const second = (await billing.overview()).invoices.find((i) => i.id !== first.id)
   assert.match((await billing.invoiceDocument({ id: second.id })).filename, /0002/)
   await billing.voidInvoice({ id: second.id })
-  await assert.rejects(billing.getDocument({ token: second.payToken }), /anulado/)
-  await assert.rejects(billing.getDocument({ token: 'x'.repeat(32) }), /no es válido/)
+  await assert.rejects(billing.getDocument({ token: second.payToken }, 'pagos@calicafe.co'), /anulado/)
+  await assert.rejects(billing.getDocument({ token: 'x'.repeat(32) }, 'pagos@calicafe.co'), /no es válido/)
 })
 
 it('el detalle pasa del cobro mensual al cobro', async ({ billing, customerId, invoices }) => {
@@ -188,4 +188,12 @@ it('cobra también las suscripciones creadas antes del detalle', async ({ db, bi
   await db.collection('subscriptions').doc(id).update({ detail: FieldValue.delete() })
   await billing.runMonthlyBilling()
   assert.equal((await invoices())[0].detail, '')
+})
+
+it('el link de pago no basta para descargar el documento', async ({ billing, charge }) => {
+  await billing.saveIssuer(ISSUER)
+  const { payToken } = await charge()
+  await billing.saveCustomer({ name: 'Otro', email: 'otro@x.co' })
+  await assert.rejects(billing.getDocument({ token: payToken }, 'otro@x.co'), /no tiene acceso/)
+  await assert.rejects(billing.getDocument({ token: payToken }, 'nadie@x.co'), /no tiene acceso/)
 })

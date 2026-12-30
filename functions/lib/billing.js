@@ -314,19 +314,31 @@ const createBilling = ({ db, sendMail, getTransaction, config, now = () => new D
     return publicInvoice(found.data(), ready)
   }
 
-  // El código del link identifica un solo cobro: con él no se llega a los demás
-  const getDocument = async ({ token }) => buildDocument((await findByToken(token)).id)
-
-  // Los cobros de los clientes que autorizaron esta cuenta, o null si ninguno lo hizo
-  const myInvoices = async (userEmail) => {
+  // Los clientes que autorizaron esta cuenta
+  const customersOf = async (userEmail) => {
     const address = userEmail.toLowerCase()
     const [listed, billed] = await Promise.all([
       customers.where('accessEmails', 'array-contains', address).get(),
       customers.where('email', '==', address).get(),
     ])
-    const allowed = new Set(
+    return new Set(
       [...listed.docs, ...billed.docs].filter((d) => accessOf(d.data()).includes(address)).map((d) => d.id)
     )
+  }
+
+  // El documento lleva la cédula y el teléfono de quien cobra: tener el link de
+  // pago no basta, hay que entrar con una cuenta autorizada por ese cliente
+  const getDocument = async ({ token }, userEmail) => {
+    const [found, allowed] = await Promise.all([findByToken(token), customersOf(userEmail)])
+    if (!allowed.has(found.data().customerId)) {
+      throw new BillingError('permission-denied', 'Esta cuenta no tiene acceso a ese documento.')
+    }
+    return buildDocument(found.id)
+  }
+
+  // Los cobros de esos clientes, o null si ninguno autorizó esta cuenta
+  const myInvoices = async (userEmail) => {
+    const allowed = await customersOf(userEmail)
     if (allowed.size === 0) return null
     const [ready, ...found] = await Promise.all([
       hasIssuer(),
