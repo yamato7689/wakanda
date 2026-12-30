@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { call } from '../../../../../shared/firebase'
 import Amount from '../../components/amount'
 import ClientLayout from '../../components/client-layout'
+import DocumentLink from '../../components/document-link'
 import PayButton from '../../components/pay-button'
 import Track from '../../components/track'
 import { formatLongMoment } from '../../format'
@@ -76,6 +77,7 @@ const Result = () => {
               <dt className="text-vibranium-400">Transacción</dt>
               <dd className="break-all text-vibranium-100">{id}</dd>
             </dl>
+            {invoice.status === 'paid' && <DocumentLink invoice={invoice} className="mt-8" />}
             {!pending && invoice.status === 'pending' && (
               <PayButton invoice={invoice} className="mt-8 sm:max-w-sm" />
             )}

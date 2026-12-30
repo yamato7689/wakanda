@@ -3,6 +3,7 @@ import { call } from '../../../../../shared/firebase'
 import { useSession } from '../../../../../shared/session'
 import Amount from '../../components/amount'
 import Status from '../../components/status'
+import { downloadAsAdmin } from '../../download'
 import { formatDate, formatMoney, isLate, today } from '../../format'
 
 const admin = (action, data) => call('billingAdmin', { action, data })
@@ -12,6 +13,16 @@ const Field = ({ label, hint, ...props }) => (
     <span className="label">{label}</span>
     <input type="text" required className="input mt-2 h-12" {...props} />
     {hint && <span className="mt-1.5 block text-xs text-vibranium-400">{hint}</span>}
+  </label>
+)
+
+const Detail = () => (
+  <label className="block sm:col-span-2">
+    <span className="label">Detalle (opcional)</span>
+    <textarea name="detail" rows={3} maxLength={1000} className="input mt-2" />
+    <span className="mt-1.5 block text-xs text-vibranium-400">
+      Lo que incluye el cobro, una cosa por línea. Sale en la cuenta de cobro.
+    </span>
   </label>
 )
 
@@ -88,7 +99,8 @@ const Panel = () => {
   const [notice, setNotice] = useState(null)
   const [voiding, setVoiding] = useState(null)
   const [editing, setEditing] = useState(null)
-  const [form, setForm] = useState(null) // 'invoice' | 'subscription' | 'customer'
+  const [form, setForm] = useState(null) // 'invoice' | 'subscription' | 'customer' | 'issuer'
+  const [downloading, setDownloading] = useState(null)
 
   const refresh = useCallback(async () => setData(await admin('overview')), [])
   useEffect(() => {
@@ -123,6 +135,23 @@ const Panel = () => {
     } catch {
       setNotice({ error: true, text: 'No se pudo copiar el link.' })
     }
+  }
+
+  const download = async (invoice) => {
+    if (!data.issuer) {
+      openForm('issuer')
+      setNotice({ text: 'Antes de descargar, completa tus datos. Salen en todas las cuentas de cobro.' })
+      document.querySelector('main')?.scrollIntoView({ behavior: 'smooth' })
+      return
+    }
+    setNotice(null)
+    setDownloading(invoice.id)
+    try {
+      await downloadAsAdmin(invoice)
+    } catch (e) {
+      setNotice({ error: true, text: e.message })
+    }
+    setDownloading(null)
   }
 
   const noticeView = notice && (
@@ -166,6 +195,7 @@ const Panel = () => {
           ['invoice', 'Nuevo cobro'],
           ['subscription', 'Nuevo cobro mensual'],
           ['customer', 'Nuevo cliente'],
+          ['issuer', 'Mis datos'],
         ].map(([name, label], n) => (
           <button
             key={name}
@@ -178,6 +208,42 @@ const Panel = () => {
         ))}
       </div>
       {noticeView}
+      {form === 'issuer' && (
+        <ActionForm
+          title="Tus datos en la cuenta de cobro"
+          submit="Guardar mis datos"
+          onCancel={closeForm}
+          onSubmit={(v) => run('saveIssuer', { ...v, notInvoicer: v.notInvoicer === 'on' }, 'Datos guardados.')}
+        >
+          <Field label="Nombre completo" name="name" maxLength={120} defaultValue={data.issuer?.name} />
+          <Field
+            label="Cédula o NIT"
+            name="document"
+            maxLength={60}
+            placeholder="C.C. 1.234.567.890"
+            defaultValue={data.issuer?.document}
+          />
+          <Field label="Ciudad" name="city" maxLength={120} defaultValue={data.issuer?.city} />
+          <Field label="Dirección (opcional)" name="address" required={false} maxLength={120} defaultValue={data.issuer?.address} />
+          <Field label="Teléfono" name="phone" maxLength={40} defaultValue={data.issuer?.phone} />
+          <Field label="Correo (opcional)" name="email" type="email" required={false} defaultValue={data.issuer?.email} />
+          <div className="sm:col-span-2">
+            <Field label="Nota al pie (opcional)" name="note" required={false} maxLength={300} defaultValue={data.issuer?.note} />
+          </div>
+          <label className="flex items-start gap-3 sm:col-span-2">
+            <input
+              type="checkbox"
+              name="notInvoicer"
+              defaultChecked={data.issuer ? data.issuer.notInvoicer : true}
+              className="mt-1 h-4 w-4 rounded border-onyx-600 text-kimoyo-600 focus:ring-kimoyo-400"
+            />
+            <span className="text-sm text-vibranium-300">
+              Declaro que soy persona natural, que no soy responsable de IVA y que no estoy obligado a facturar. Sale al
+              pie del documento; quítala si deja de ser tu caso.
+            </span>
+          </label>
+        </ActionForm>
+      )}
       {form === 'customer' && (
         <ActionForm
           key={editing?.id || 'new'}
@@ -190,6 +256,15 @@ const Panel = () => {
         >
           <Field label="Nombre" name="name" maxLength={120} defaultValue={editing?.name} />
           <Field label="Correo para los cobros" name="email" type="email" defaultValue={editing?.email} />
+          <Field
+            label="NIT o cédula (opcional)"
+            name="document"
+            required={false}
+            maxLength={60}
+            placeholder="NIT 900.123.456-7"
+            defaultValue={editing?.document}
+          />
+          <Field label="Dirección (opcional)" name="address" required={false} maxLength={120} defaultValue={editing?.address} />
           <div className="sm:col-span-2">
             <Field
               label="Cuentas de Google que pueden entrar"
@@ -214,6 +289,7 @@ const Panel = () => {
           <Field label="Servicio" name="concept" maxLength={120} placeholder="Uso mensual de la app" />
           <Field label="Valor mensual (COP)" name="pesos" type="number" min="1" step="1" />
           <Field label="Primer cobro" name="firstBillingDate" type="date" min={today()} />
+          <Detail />
         </ActionForm>
       )}
       {form === 'invoice' && (
@@ -227,6 +303,7 @@ const Panel = () => {
           <Field label="Concepto" name="concept" maxLength={120} />
           <Field label="Valor (COP)" name="pesos" type="number" min="1" step="1" />
           <Field label="Fecha límite" name="dueDate" type="date" min={today()} />
+          <Detail />
         </ActionForm>
       )}
       {data.paymentsToReview.length > 0 && (
@@ -252,6 +329,15 @@ const Panel = () => {
           >
             <Status invoice={i} />
             <span className="text-vibranium-200">{formatMoney(i.amountInCents)}</span>
+            {i.status !== 'void' && (
+              <button
+                className="btn-ghost px-2 disabled:opacity-60"
+                disabled={downloading === i.id}
+                onClick={() => download(i)}
+              >
+                {downloading === i.id ? 'Preparando…' : 'Cuenta de cobro'}
+              </button>
+            )}
             {i.status === 'pending' && (
               <span className="flex">
                 <button className="btn-ghost px-2" onClick={() => copyLink(i)}>

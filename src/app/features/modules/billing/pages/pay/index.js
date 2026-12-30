@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { call } from '../../../../../shared/firebase'
 import Amount from '../../components/amount'
 import ClientLayout from '../../components/client-layout'
+import DocumentLink from '../../components/document-link'
 import HowItWorks from '../../components/how-it-works'
 import PayButton from '../../components/pay-button'
 import Track from '../../components/track'
@@ -75,6 +76,7 @@ const Pay = () => {
         <Detail invoice={invoice} />
       </div>
       {pending && <PayButton invoice={invoice} className="mt-8 sm:max-w-sm" />}
+      <DocumentLink invoice={invoice} className="mt-6" />
       <div className="mt-8 space-y-2 text-[15px] text-vibranium-300">
         {pending && <p>¿Tienes dudas con este cobro? Responde al mensaje donde recibiste el link.</p>}
         <p>{allPayments}</p>

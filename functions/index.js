@@ -46,6 +46,8 @@ const verifiedEmail = (auth) => {
   }
   return auth.token.email.toLowerCase()
 }
+// Los clientes entran solo con Google; el enlace por correo es para la familia
+const withGoogle = (auth) => auth.token.firebase?.sign_in_provider === 'google.com'
 const isAdmin = (email) =>
   ADMIN_EMAILS.value().split(',').map((e) => e.trim().toLowerCase()).filter(Boolean).includes(email)
 
@@ -63,6 +65,11 @@ const callable = (options, handler) =>
 
 // ---- Clientes ----
 exports.getInvoice = callable({}, (data) => billing.getInvoice(data))
+exports.getDocument = callable({}, (data, auth) => {
+  const email = verifiedEmail(auth)
+  if (!withGoogle(auth)) throw new HttpsError('permission-denied', 'Entra con Google para descargar el documento.')
+  return billing.getDocument(data, email)
+})
 exports.createCheckout = callable({ secrets: [WOMPI_PRIVATE_KEY, WOMPI_INTEGRITY_SECRET] }, (data) =>
   billing.createCheckout(data)
 )
@@ -72,8 +79,7 @@ exports.confirmPayment = callable({ secrets: [WOMPI_PRIVATE_KEY] }, (data) =>
 exports.mySession = callable({}, async (_, auth) => {
   const email = verifiedEmail(auth)
   const admin = isAdmin(email)
-  // Los clientes entran solo con Google; el enlace por correo es para la familia
-  const google = auth.token.firebase?.sign_in_provider === 'google.com'
+  const google = withGoogle(auth)
   const [invoices, isFamily] = await Promise.all([
     google ? billing.myInvoices(email) : null,
     admin || family.has(email),
@@ -90,6 +96,8 @@ const actions = {
   createInvoice: billing.createInvoice,
   sendInvoice: (data) => billing.sendInvoice(data.id),
   voidInvoice: billing.voidInvoice,
+  saveIssuer: billing.saveIssuer,
+  invoiceDocument: billing.invoiceDocument,
 }
 exports.billingAdmin = callable({ secrets: [SMTP_URL] }, ({ action, data }, auth) => {
   if (!isAdmin(verifiedEmail(auth))) throw new HttpsError('permission-denied', 'No tienes acceso a los cobros.')
