@@ -139,58 +139,59 @@ const Login = () => {
   }
 
   return (
-    <div className="relative flex min-h-full items-center justify-center px-4 py-12">
-      <ThemeSwitcher className="absolute right-4 top-4" />
-      <div className="w-full max-w-sm">
-        <Emblem className="mx-auto h-9 w-9" />
-        <h1 className="mt-6 text-center text-2xl font-semibold tracking-tight text-vibranium-100">
-          Iniciar sesión
-        </h1>
-        {sent ? (
-          <p role="status" className="mt-6 text-center text-vibranium-300">
-            Te enviamos un enlace a {email}. Ábrelo en este dispositivo para entrar.
-          </p>
-        ) : (
-          <>
-            <p className="mt-1 text-center text-sm text-vibranium-400">
-              {fromLink
-                ? 'Confirma tu correo para entrar'
-                : 'Usa el correo que tiene acceso'}
-            </p>
-            {!fromLink && (
-              <button
-                className="btn-primary mt-8 w-full disabled:opacity-50"
-                disabled={busy}
-                onClick={withGoogle}
-              >
-                <GoogleIcon />
-                Entrar con Google
-              </button>
-            )}
-            <form className="mt-6 space-y-4" onSubmit={submit}>
+    <div className="mx-auto min-h-full max-w-5xl px-5 sm:px-10">
+      <header className="flex h-20 items-center gap-3">
+        <Emblem />
+        <span className="font-semibold text-vibranium-100">Wakanda</span>
+        <div className="-mr-3 ml-auto">
+          <ThemeSwitcher />
+        </div>
+      </header>
+      <main className="max-w-lg pb-20 pt-10 sm:pt-20">
+        <h1 className="title">Entra a Wakanda</h1>
+        <p role={sent ? 'status' : undefined} className="mt-4 text-lg text-vibranium-300">
+          {sent
+            ? `Te enviamos un enlace a ${email}. Ábrelo en este dispositivo para entrar.`
+            : fromLink
+            ? 'Confirma tu correo para entrar.'
+            : 'El espacio privado de la familia. Usa la cuenta que tiene acceso.'}
+        </p>
+        <div className="sm:max-w-sm">
+          {!sent && !fromLink && (
+            <button className="btn-primary mt-10 h-14 w-full gap-3 px-6 text-base disabled:opacity-60" disabled={busy} onClick={withGoogle}>
+              <GoogleIcon />
+              Entrar con Google
+            </button>
+          )}
+          {!sent && (
+            <form className="mt-10" onSubmit={submit}>
               <label className="block">
-                <span className="label">Correo</span>
+                <span className="label">{fromLink ? 'Tu correo' : 'O recibe un enlace en tu correo'}</span>
                 <input
                   type="email"
                   required
                   autoComplete="email"
-                  className="input-dark mt-1.5"
+                  className="input mt-2 h-14 px-4"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                 />
               </label>
-              <button type="submit" disabled={busy} className={`${fromLink ? 'btn-primary' : 'btn-ghost border border-onyx-700'} w-full disabled:opacity-50`}>
-                {fromLink ? 'Entrar' : 'Enviarme un enlace de acceso'}
+              <button
+                type="submit"
+                disabled={busy}
+                className={`mt-3 h-14 w-full text-base disabled:opacity-60 ${fromLink ? 'btn-primary' : 'btn-ghost border border-onyx-600 text-vibranium-100'}`}
+              >
+                {fromLink ? 'Entrar' : 'Enviarme el enlace'}
               </button>
             </form>
-          </>
-        )}
-        {error && (
-          <p role="alert" className="mt-4 text-center text-sm text-ember-400">
-            {error}
-          </p>
-        )}
-      </div>
+          )}
+          {error && (
+            <p role="alert" className="mt-4 text-ember-400">
+              {error}
+            </p>
+          )}
+        </div>
+      </main>
     </div>
   )
 }

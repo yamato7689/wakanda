@@ -6,8 +6,8 @@ test('un dominio propio es el sitio de los clientes', () => {
   expect(isClientHost('web.app.jonnathan.dev')).toBe(true)
 })
 
-test('las direcciones de Firebase y el computador local son de la familia', () => {
-  const hosts = ['wakanda-815df.web.app', 'wakanda-815df--pr4-abc.web.app', 'wakanda-815df.firebaseapp.com', 'localhost', '127.0.0.1']
+test('las direcciones de Firebase, wakanda.<dominio> y el computador local son de la familia', () => {
+  const hosts = ['wakanda.jonnathan.dev', 'wakanda-815df.web.app', 'wakanda-815df--pr4-abc.web.app', 'wakanda-815df.firebaseapp.com', 'localhost', '127.0.0.1']
   hosts.forEach((host) => expect(isClientHost(host)).toBe(false))
 })
 

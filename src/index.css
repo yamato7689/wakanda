@@ -3,52 +3,55 @@
 @tailwind utilities;
 
 /* ───────────── Temas ─────────────
-   Cada tema define los mismos canales "r, g, b". Los nombres vienen del
-   tema Wakanda: onyx = fondos, vibranium = texto y bordes neutros,
-   kimoyo = color de acento, ember = acento secundario. */
+   Mismo estilo de las páginas de clientes: fondo claro, tinta y un solo color,
+   que cambia con el tema. Definen los mismos canales "r, g, b": onyx = fondos y
+   bordes, vibranium = texto, kimoyo = color del tema, ember = avisos,
+   action = botón principal. */
 :root,
 [data-theme='wakanda'] {
-  --onyx-950: 11, 11, 15;
-  --onyx-900: 17, 17, 22;
-  --onyx-800: 24, 24, 31;
-  --onyx-700: 34, 34, 43;
-  --onyx-600: 48, 48, 60;
-  --kimoyo-300: 216, 180, 254;
-  --kimoyo-400: 192, 132, 252;
-  --kimoyo-500: 168, 85, 247;
-  --kimoyo-600: 147, 51, 234;
-  --kimoyo-700: 126, 34, 206;
-  --vibranium-100: 244, 244, 247;
-  --vibranium-200: 214, 215, 222;
-  --vibranium-300: 168, 170, 182;
-  --vibranium-400: 142, 144, 158;
-  --vibranium-500: 116, 118, 133;
-  --ember-400: 196, 199, 210;
-  --ember-500: 160, 164, 178;
-  /* Botón principal */
-  --action: var(--kimoyo-600);
-  --action-hover: var(--kimoyo-500);
+  --onyx-950: 246, 245, 251;
+  --onyx-900: 255, 255, 255;
+  --onyx-800: 233, 230, 244;
+  --onyx-700: 217, 212, 234;
+  --onyx-600: 190, 182, 216;
+  --kimoyo-300: 91, 45, 204;
+  --kimoyo-400: 109, 59, 232;
+  --kimoyo-500: 124, 77, 255;
+  --kimoyo-600: 109, 59, 232;
+  --kimoyo-700: 91, 45, 204;
+  --vibranium-100: 17, 12, 28;
+  --vibranium-200: 42, 35, 58;
+  --vibranium-300: 69, 61, 89;
+  --vibranium-400: 94, 86, 116;
+  --vibranium-500: 112, 103, 135;
+  --ember-400: 154, 72, 0;
+  --ember-500: 180, 88, 8;
+  --action: 17, 12, 28;
+  --action-hover: 52, 41, 77;
+  --action-text: 255, 255, 255;
 }
 
-/* Iron Man: rojo como acento y dorado como acento secundario */
 [data-theme='ironman'] {
-  --onyx-950: 13, 11, 11;
-  --onyx-900: 20, 17, 17;
-  --onyx-800: 28, 24, 23;
-  --onyx-700: 40, 34, 33;
-  --onyx-600: 58, 49, 47;
-  --kimoyo-300: 252, 165, 165;
-  --kimoyo-400: 248, 113, 113;
-  --kimoyo-500: 239, 68, 68;
-  --kimoyo-600: 220, 38, 38;
-  --kimoyo-700: 185, 28, 28;
-  --vibranium-100: 247, 244, 240;
-  --vibranium-200: 222, 216, 208;
-  --vibranium-300: 178, 170, 160;
-  --vibranium-400: 152, 143, 133;
-  --vibranium-500: 126, 117, 108;
-  --ember-400: 234, 193, 98;
-  --ember-500: 202, 158, 64;
+  --onyx-950: 248, 245, 245;
+  --onyx-900: 255, 255, 255;
+  --onyx-800: 240, 231, 230;
+  --onyx-700: 228, 214, 212;
+  --onyx-600: 207, 186, 183;
+  --kimoyo-300: 166, 22, 32;
+  --kimoyo-400: 196, 30, 41;
+  --kimoyo-500: 214, 40, 50;
+  --kimoyo-600: 196, 30, 41;
+  --kimoyo-700: 166, 22, 32;
+  --vibranium-100: 26, 11, 11;
+  --vibranium-200: 56, 38, 37;
+  --vibranium-300: 84, 64, 62;
+  --vibranium-400: 109, 87, 85;
+  --vibranium-500: 126, 103, 100;
+  --ember-400: 140, 80, 0;
+  --ember-500: 166, 98, 8;
+  --action: 26, 11, 11;
+  --action-hover: 74, 41, 40;
+  --action-text: 255, 255, 255;
 }
 
 /* Páginas de clientes. No es un tema para elegir: reemplaza al que esté activo
@@ -75,6 +78,7 @@
   --ember-500: 180, 88, 8;
   --action: 11, 13, 17;
   --action-hover: 44, 50, 63;
+  --action-text: 255, 255, 255;
 }
 
 @layer base {
@@ -88,25 +92,23 @@
     transition: background-color 0.2s ease;
   }
   ::selection {
-    @apply bg-kimoyo-600 text-white;
+    @apply bg-action text-action-text;
   }
 }
 
 @layer components {
-  .panel {
-    @apply relative rounded-xl border border-onyx-700 bg-onyx-900;
-  }
-  .panel-hover {
-    @apply panel transition-colors hover:border-onyx-600 hover:bg-onyx-800;
+  /* Títulos de página del sitio familiar */
+  .title {
+    @apply text-4xl font-semibold tracking-tight text-vibranium-100 sm:text-5xl;
   }
   .heading {
-    @apply text-lg font-semibold tracking-tight text-vibranium-100;
+    @apply text-xl font-semibold tracking-tight text-vibranium-100;
   }
   .label {
-    @apply text-xs font-medium text-vibranium-400;
+    @apply text-sm font-medium text-vibranium-300;
   }
   .btn-primary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-action px-4 py-2 text-sm font-medium text-action-text transition-colors hover:bg-action-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-onyx-950;
   }
   .btn-ghost {
     @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium text-vibranium-300 transition-colors hover:bg-onyx-800 hover:text-vibranium-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400;
@@ -114,8 +116,7 @@
   .text-link {
     @apply rounded font-medium text-vibranium-100 underline decoration-onyx-600 underline-offset-4 transition-colors hover:decoration-current focus:outline-none focus-visible:ring-2 focus-visible:ring-kimoyo-400;
   }
-  .input-dark {
-    @apply w-full rounded-lg border-onyx-700 bg-onyx-900 text-sm text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-500 focus:ring-0;
-    color-scheme: dark;
+  .input {
+    @apply w-full rounded-lg border-onyx-600 bg-onyx-900 text-base text-vibranium-100 placeholder:text-vibranium-500 focus:border-kimoyo-400 focus:ring-1 focus:ring-kimoyo-400;
   }
 }

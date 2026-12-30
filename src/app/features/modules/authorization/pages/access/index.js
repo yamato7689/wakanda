@@ -36,12 +36,12 @@ const Members = () => {
 
   return (
     <>
-      <form onSubmit={add} className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-end">
+      <form onSubmit={add} className="mt-12 flex flex-col gap-3 sm:flex-row sm:items-end">
         <label className="block flex-1">
           <span className="label">Correo del familiar</span>
-          <input name="email" type="email" required className="input-dark mt-1.5" />
+          <input name="email" type="email" required className="input mt-2 h-14" />
         </label>
-        <button type="submit" disabled={busy} className="btn-primary disabled:opacity-50">
+        <button type="submit" disabled={busy} className="btn-primary h-14 px-6 text-base disabled:opacity-50">
           Dar acceso
         </button>
       </form>
@@ -51,15 +51,15 @@ const Members = () => {
         </p>
       )}
 
-      <h2 className="heading mt-12">Con acceso</h2>
+      <h2 className="heading mt-16">Con acceso</h2>
       {!members && !notice && <p className="mt-3 text-sm text-vibranium-400">Cargando…</p>}
       {members?.length === 0 && (
         <p className="mt-3 text-sm text-vibranium-400">Por ahora solo entra quien administra.</p>
       )}
       {members?.length > 0 && (
-        <ul className="mt-4 divide-y divide-onyx-700 border-y border-onyx-700">
+        <ul className="mt-2 divide-y divide-onyx-700">
           {members.map(({ email }) => (
-            <li key={email} className="flex items-center gap-4 py-3 text-sm">
+            <li key={email} className="flex items-center gap-4 py-4">
               <span className="min-w-0 flex-1 truncate text-vibranium-100">{email}</span>
               <button
                 className="btn-ghost px-2"
@@ -84,10 +84,10 @@ const Members = () => {
 const Access = () => {
   const { admin } = useSession()
   return (
-    <div className="mx-auto max-w-2xl">
-      <h1 className="text-2xl font-semibold tracking-tight text-vibranium-100">Acceso de la familia</h1>
-      <p className="mt-2 text-vibranium-400">
-        Estas personas entran a los módulos con Google o con un enlace a su correo. Tus clientes no necesitan estar aquí.
+    <div className="max-w-3xl">
+      <h1 className="title">Acceso</h1>
+      <p className="mt-4 max-w-xl text-lg text-vibranium-300">
+        Estas personas de la familia entran a los módulos con Google o con un enlace a su correo. Tus clientes no necesitan estar aquí.
       </p>
       {admin ? <Members /> : <p className="mt-6 text-vibranium-300">Tu cuenta no puede cambiar quién tiene acceso.</p>}
     </div>

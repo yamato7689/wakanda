@@ -1,10 +1,11 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import { paintBrowserBar } from '../site'
 
 // Temas disponibles. Para agregar uno nuevo: definir sus variables en
 // src/index.css bajo [data-theme='<id>'] y añadirlo a esta lista.
 export const themes = [
-  { id: 'wakanda', name: 'Wakanda', swatch: ['#a855f7', '#b8bdcc'] },
-  { id: 'ironman', name: 'Iron Man', swatch: ['#dc2626', '#eec876'] },
+  { id: 'wakanda', name: 'Wakanda' },
+  { id: 'ironman', name: 'Iron Man' },
 ]
 
 const STORAGE_KEY = 'wakanda-theme'
@@ -24,6 +25,7 @@ export const ThemeProvider = ({ children }) => {
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+    paintBrowserBar()
     try {
       window.localStorage.setItem(STORAGE_KEY, theme)
     } catch {

@@ -55,7 +55,7 @@ El diseño está en `functions/lib/email.js` y el logo que llevan adjunto, en `f
 
 ## Dominio para los clientes
 
-Los clientes entran por `https://payments.jonnathan.dev`, que les muestra solo sus pagos. Es la misma página de Firebase Hosting: quien administra y la familia llegan a sus módulos por cualquiera de las dos direcciones (el enlace por correo solo se ofrece en `https://wakanda-815df.web.app`), y los links de pago enviados con esa dirección siguen funcionando.
+Los clientes entran por `https://payments.jonnathan.dev`, que les muestra solo sus pagos. Es la misma página de Firebase Hosting: quien administra y la familia llegan a sus módulos por cualquier dirección. La de la familia es `https://wakanda.jonnathan.dev`, donde el inicio de sesión no menciona pagos (el enlace por correo se ofrece ahí y en `https://wakanda-815df.web.app`), y los links de pago enviados con esa dirección siguen funcionando.
 
 1. **Firebase Hosting**: en [Hosting](https://console.firebase.google.com/project/wakanda-815df/hosting/sites), *Agregar dominio personalizado*, escribe `payments.jonnathan.dev`. No marques la redirección a otro dominio.
 2. **DNS**: en [Squarespace](https://account.squarespace.com/domains), abre `jonnathan.dev` > *DNS* > *DNS Settings* > *Custom Records* > *Add record* y agrega los registros que muestre Firebase. En *Name* va solo `payments`. No cambies los demás registros del dominio.
@@ -63,7 +63,7 @@ Los clientes entran por `https://payments.jonnathan.dev`, que les muestra solo s
 4. Espera a que `https://payments.jonnathan.dev` abra sin avisos de seguridad. El certificado puede tardar hasta 24 horas.
 5. **Links nuevos**: en `functions/.env.wakanda-815df` deja `APP_URL=https://payments.jonnathan.dev` y publica con `firebase deploy --only functions`. Hazlo al final: desde ese momento los correos y el regreso desde Wompi usan esa dirección.
 
-Para usar otro nombre se repiten estos pasos; en el código solo aparece como valor por defecto de `APP_URL` (`functions/index.js`). Cualquier dominio que no sea de Firebase se trata como sitio de clientes (`src/app/shared/site.js`).
+Para usar otro nombre se repiten estos pasos; en el código solo aparece como valor por defecto de `APP_URL` (`functions/index.js`). Cualquier dominio que no sea de Firebase ni empiece por `wakanda.` se trata como sitio de clientes (`src/app/shared/site.js`).
 
 ## Pruebas
 
